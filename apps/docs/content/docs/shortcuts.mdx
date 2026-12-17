@@ -1,0 +1,50 @@
+---
+title: Defining shortcuts
+description: The shortcut definition and the key syntax.
+---
+
+## `defineShortcuts(definitions)`
+
+Creates the typed registry. Each key of the object is a shortcut ID. Invalid key syntax throws when the provider starts, so a typo fails on page load and not silently.
+
+```ts
+type ShortcutDef = {
+  keys: string | string[];   // One binding, or alternatives
+  label: string;             // Shown in tooltips, menus and the help sheet
+  description?: string;      // Longer text for the help sheet
+  group?: string;            // Group name in the help sheet
+  scope?: string;            // Default "global". "*" stays active under exclusive scopes
+  allowInInput?: boolean;    // Default false
+  preventDefault?: boolean;  // Default true
+  repeat?: boolean;          // Fire again while the key is held. Default false
+  hidden?: boolean;          // Leave out of the help sheet. Default false
+};
+```
+
+## Key syntax
+
+| Syntax | Meaning |
+| --- | --- |
+| `mod+k` | `⌘ K` on Mac, `Ctrl K` on Windows and Linux |
+| `shift+mod+p` | Modifiers join with `+`. Order does not matter. |
+| `alt+n` | `⌥ N` on Mac, `Alt N` on Windows and Linux |
+| `ctrl+k`, `meta+k` | Control or Command on every platform |
+| `g i` | A sequence. Press `g`, then `i`. |
+| `?` | A shifted symbol. Write the symbol, not `shift+/`. |
+| `escape`, `enter`, `space`, `tab`, `arrowup`, `f1` | Named keys, as in `KeyboardEvent.key`, lowercase |
+| `plus` or `mod++` | The `+` key |
+| `["mod+enter", "ctrl+enter"]` | Alternatives. Any one of them triggers the shortcut. |
+
+Modifier names: `mod`, `ctrl` (`control`), `alt` (`option`, `opt`), `shift`, `meta` (`cmd`, `command`). Key aliases: `esc`, `return`, `up`, `down`, `left`, `right`, `del`.
+
+<Callout title="Why write the symbol?">
+  On a US keyboard `?` is Shift + `/`. On a French keyboard it is Shift + `,`. Writing `?` matches the character the user typed, on any layout. keycaps ignores Shift for digits and symbols unless you write it, and warns in development if you write `shift+/`.
+</Callout>
+
+## Alternatives
+
+Use an array when more than one binding should trigger a shortcut. Alternatives that turn into the same keys on one platform, like `mod+enter` and `ctrl+enter` on Windows, are merged. `ShortcutKbd` shows the first one.
+
+```ts
+"issue.next": { keys: ["j", "arrowdown"], label: "Next issue", repeat: true },
+```

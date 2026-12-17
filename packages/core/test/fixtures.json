@@ -1,0 +1,138 @@
+{
+  "_comment": "Keydown events per keyboard layout. source=synthetic entries follow the UI Events spec and published layout tables. Replace them with source=recorded entries from the /inspector page on real hardware.",
+  "cases": [
+    {
+      "layout": "US QWERTY",
+      "platform": "mac",
+      "source": "synthetic",
+      "event": { "key": "k", "code": "KeyK", "metaKey": true },
+      "binding": "mod+k"
+    },
+    {
+      "layout": "US QWERTY",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "k", "code": "KeyK", "ctrlKey": true },
+      "binding": "mod+k"
+    },
+    {
+      "layout": "US QWERTY",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "?", "code": "Slash", "shiftKey": true },
+      "binding": "?"
+    },
+    {
+      "layout": "US QWERTY",
+      "platform": "mac",
+      "source": "synthetic",
+      "event": { "key": "P", "code": "KeyP", "shiftKey": true, "metaKey": true },
+      "binding": "mod+shift+p"
+    },
+    {
+      "layout": "French AZERTY",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "a", "code": "KeyQ" },
+      "binding": "a"
+    },
+    {
+      "layout": "French AZERTY",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "?", "code": "KeyM", "shiftKey": true },
+      "binding": "?"
+    },
+    {
+      "layout": "French AZERTY",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "1", "code": "Digit1", "shiftKey": true },
+      "binding": "1"
+    },
+    {
+      "layout": "French AZERTY",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "é", "code": "Digit2" },
+      "binding": "2"
+    },
+    {
+      "layout": "German QWERTZ",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "z", "code": "KeyY" },
+      "binding": "z"
+    },
+    {
+      "layout": "German QWERTZ",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "y", "code": "KeyZ", "ctrlKey": true },
+      "binding": "mod+y"
+    },
+    {
+      "layout": "German QWERTZ (Windows AltGr)",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "@", "code": "KeyQ", "ctrlKey": true, "altKey": true, "altGraph": true },
+      "binding": "@"
+    },
+    {
+      "layout": "Dvorak",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "t", "code": "KeyK" },
+      "binding": "t"
+    },
+    {
+      "layout": "Russian ЙЦУКЕН",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "л", "code": "KeyK", "ctrlKey": true },
+      "binding": "mod+k"
+    },
+    {
+      "layout": "Russian ЙЦУКЕН",
+      "platform": "mac",
+      "source": "synthetic",
+      "event": { "key": "с", "code": "KeyC" },
+      "binding": "c"
+    },
+    {
+      "layout": "Hindi InScript",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "ि", "code": "KeyF" },
+      "binding": "f"
+    },
+    {
+      "layout": "Hindi InScript",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "क", "code": "KeyK", "ctrlKey": true },
+      "binding": "mod+k"
+    },
+    {
+      "layout": "Mac Option character",
+      "platform": "mac",
+      "source": "synthetic",
+      "event": { "key": "π", "code": "KeyP", "altKey": true },
+      "binding": "alt+p"
+    },
+    {
+      "layout": "Mac Option dead key",
+      "platform": "mac",
+      "source": "synthetic",
+      "event": { "key": "Dead", "code": "KeyN", "altKey": true },
+      "binding": "alt+n"
+    },
+    {
+      "layout": "Mac Option digit",
+      "platform": "mac",
+      "source": "synthetic",
+      "event": { "key": "¡", "code": "Digit1", "altKey": true },
+      "binding": "alt+1"
+    }
+  ]
+}

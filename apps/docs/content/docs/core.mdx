@@ -1,0 +1,61 @@
+---
+title: Core API
+description: Use @keycaps/core without React.
+---
+
+`@keycaps/core` has no dependencies and works with any framework or none.
+
+## `createKeycaps(shortcuts, options?)`
+
+```ts
+import { createKeycaps, defineShortcuts } from "@keycaps/core";
+
+const shortcuts = defineShortcuts({
+  "issue.create": { keys: "c", label: "Create issue" },
+});
+
+const keycaps = createKeycaps(shortcuts, {
+  platform: undefined,       // "mac" | "other". Detected by default
+  sequenceTimeout: 1000,
+  singleKeyShortcuts: true,
+});
+
+const detach = keycaps.attach();                       // Listens on window
+const off = keycaps.on("issue.create", (event) => {}); // The last added handler wins
+const pop = keycaps.pushScope("modal", { exclusive: true });
+keycaps.setOptions({ singleKeyShortcuts: false });
+keycaps.handle(event);                                 // Returns true if a handler ran
+```
+
+`pushScope` puts the newest scope on top. When several scopes are pushed in the same microtask, each later one goes below the earlier ones. Component frameworks mount children before parents, so this keeps a child's scope on top of its parent's.
+
+## Formatting
+
+```ts
+import { ariaKeyShortcuts, describeKeys, formatKeys } from "@keycaps/core";
+
+formatKeys("mod+k", "mac");          // [["⌘", "K"]]
+formatKeys("shift+mod+p", "other");  // [["Ctrl", "Shift", "P"]]
+formatKeys("g i", "mac");            // [["G"], ["I"]], one array per step
+describeKeys("mod+k", "mac");        // "Command K"
+describeKeys("g i", "other");        // "G then I"
+ariaKeyShortcuts("mod+k", "mac");    // "Meta+K"
+```
+
+## Reading events
+
+```ts
+import { bindingFromEvent, eventKey } from "@keycaps/core";
+
+eventKey(event);                  // The key keycaps matches on, e.g. "k" for Russian "л"
+bindingFromEvent(event, "mac");   // "mod+shift+p", useful for recording shortcuts
+```
+
+## Platform
+
+```ts
+import { detectPlatform, PLATFORM_SCRIPT } from "@keycaps/core";
+
+detectPlatform();  // "mac" | "other"
+PLATFORM_SCRIPT;   // Inline script that sets data-platform on <html>
+```

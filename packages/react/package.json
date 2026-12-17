@@ -1,0 +1,55 @@
+{
+  "name": "@keycaps/react",
+  "version": "0.1.0",
+  "description": "React bindings for keycaps: define each keyboard shortcut once, use it everywhere.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test-d"
+  },
+  "dependencies": {
+    "@keycaps/core": "^0.1.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RajdeepDs/keycaps.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://keycaps.dev",
+  "bugs": "https://github.com/RajdeepDs/keycaps/issues",
+  "keywords": [
+    "react",
+    "keyboard",
+    "shortcuts",
+    "hotkeys",
+    "keybindings",
+    "kbd",
+    "accessibility"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

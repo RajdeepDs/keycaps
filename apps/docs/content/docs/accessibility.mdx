@@ -1,0 +1,30 @@
+---
+title: Accessibility
+description: WCAG 2.1.4, screen readers and keyboard support.
+---
+
+## Character key shortcuts (WCAG 2.1.4)
+
+Shortcuts made only of character keys, like `c` or `g i`, can be triggered by accident, for example by speech input. WCAG 2.1.4 asks that users can turn them off. Give users a setting and pass it to the provider:
+
+```tsx
+const singleKeys = useUserSetting("singleKeyShortcuts"); // from your own settings store
+
+<ShortcutProvider shortcuts={shortcuts} singleKeyShortcuts={singleKeys}>
+```
+
+With `false`, shortcuts that start with a character key and have no Ctrl, Alt or Command stop. Shortcuts with those modifiers, and named keys like Escape and the arrow keys, keep working.
+
+## Screen readers
+
+- `ShortcutKbd` gives screen readers a spoken label, for example "Command K", "Control Shift P" or "G then I". The visual key caps are hidden from them.
+- `ShortcutTooltip` sets `aria-keyshortcuts` on its trigger, for example `Meta+K`. Sequences cannot be expressed in ARIA and are left out.
+- The `ShortcutReveal` badges are visual only. The same information is in `aria-keyshortcuts` and the help sheet.
+
+## The help sheet
+
+`ShortcutHelp` is a real dialog: focus moves into it, is trapped while it is open, and returns to where it was when it closes. Escape closes it. Groups are headed sections, and each shortcut is a term and description pair.
+
+## Make every shortcut reachable another way
+
+A shortcut should speed up an action, not be the only way to reach it. Each action in your app should also have a button, a menu item or a command palette entry.

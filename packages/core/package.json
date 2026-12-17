@@ -1,0 +1,42 @@
+{
+  "name": "@keycaps/core",
+  "version": "0.1.0",
+  "description": "Typed keyboard shortcut engine. Layout-aware matching, scopes, sequences. Zero dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RajdeepDs/keycaps.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://keycaps.dev",
+  "bugs": "https://github.com/RajdeepDs/keycaps/issues",
+  "keywords": [
+    "keyboard",
+    "shortcuts",
+    "hotkeys",
+    "keybindings",
+    "kbd",
+    "accessibility"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

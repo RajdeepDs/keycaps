@@ -1,0 +1,74 @@
+---
+title: Components
+description: ShortcutKbd, ShortcutTooltip, ShortcutHelp and ShortcutReveal.
+---
+
+The components are added with the shadcn CLI and live in your project, so you can change them freely. Every example on this page is live.
+
+## `ShortcutKbd`
+
+Shows the keys of a shortcut for the user's platform.
+
+<Preview>
+  <ShortcutKbd id="search.open" />
+  <ShortcutKbd id="nav.docs" />
+  <ShortcutKbd id="help.open" />
+</Preview>
+
+```tsx
+<ShortcutKbd id="search.open" /> // ⌘ K on Mac, Ctrl K elsewhere
+```
+
+Both versions are in the HTML, and CSS keyed on `data-platform` shows one. So server-rendered pages are right before hydration. Screen readers hear a spoken label such as "Command K" or "G then D".
+
+## `ShortcutTooltip`
+
+A tooltip with the shortcut's label and keys. It also sets `aria-keyshortcuts` on the trigger and marks it for `ShortcutReveal`.
+
+<Preview>
+  <TooltipExample />
+</Preview>
+
+```tsx
+<ShortcutTooltip id="search.open">
+  <Button variant="outline">Search</Button>
+</ShortcutTooltip>
+```
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `id` | `ShortcutId` | The shortcut |
+| `children` | `ReactNode` | One element that can hold a ref, such as a button |
+| `label` | `ReactNode` | Defaults to the shortcut's label |
+| `side`, `align` | | Passed to the tooltip content |
+
+## `ShortcutHelp`
+
+A dialog with every shortcut that is not `hidden`, grouped, with search. Press <ShortcutKbd id="help.open" /> on this site to open it.
+
+```tsx
+<ShortcutHelp id="help.open" />
+```
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `id` | `ShortcutId` | The shortcut that opens it. Define it in your shortcuts, for example with `keys: "?"`. |
+| `open`, `onOpenChange` | | Control it yourself, for example from a menu item |
+| `title` | `string` | Default "Keyboard shortcuts" |
+
+While it is open, it activates the exclusive scope `keycaps.help`, so page shortcuts stop. Focus moves into the dialog and returns when it closes.
+
+## `ShortcutReveal`
+
+Hold a key to show a badge on every marked element on the screen. Try it: hold <kbd>Alt</kbd> (<kbd>⌥ Option</kbd> on Mac) on this page.
+
+```tsx
+<ShortcutReveal holdKey="alt" delay={300} />
+```
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `holdKey` | `"alt" \| "ctrl" \| "meta" \| "shift"` | Default `"alt"` |
+| `delay` | `number` | Milliseconds to hold before badges show. Default `300` |
+
+Elements are marked by `ShortcutTooltip`, or by hand with `data-shortcut="issue.create"`. Elements covered by something else, such as a page behind an open dialog, get no badge. The badges are a visual aid only. Screen reader users get the same information from `aria-keyshortcuts` and the help sheet.

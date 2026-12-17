@@ -1,0 +1,13 @@
+{
+  "title": "keycaps",
+  "pages": [
+    "index",
+    "installation",
+    "shortcuts",
+    "react",
+    "components",
+    "behaviour",
+    "accessibility",
+    "core"
+  ]
+}

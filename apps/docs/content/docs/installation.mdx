@@ -1,0 +1,98 @@
+---
+title: Installation
+description: Add keycaps to a Next.js or Vite app.
+---
+
+## 1. Install the packages
+
+```bash
+npm install @keycaps/core @keycaps/react
+```
+
+Add the components with the [shadcn CLI](https://ui.shadcn.com/docs/cli). They are copied into your project, so you own the code and the styles. They use the shadcn `kbd`, `tooltip`, `dialog` and `input` components, which the CLI adds for you.
+
+<InstallCommands />
+
+<Callout title="Radix base">
+  The components use the Radix version of shadcn/ui (`asChild` on triggers). Projects on the Base UI version of shadcn/ui need a small change in `shortcut-tooltip.tsx`: use `render` instead of `asChild`.
+</Callout>
+
+## 2. Define your shortcuts
+
+```ts title="lib/shortcuts.ts"
+import { defineShortcuts } from "@keycaps/core";
+
+export const shortcuts = defineShortcuts({
+  "help.open": { keys: "?", label: "Keyboard shortcuts", group: "General" },
+  "palette.open": { keys: "mod+k", label: "Open command menu", group: "General", allowInInput: true },
+  "issue.create": { keys: "c", label: "Create issue", group: "Issues" },
+});
+```
+
+## 3. Register the type
+
+Do this once. After this, every hook and component knows your shortcut IDs.
+
+```ts title="keycaps.d.ts"
+import type { shortcuts } from "./lib/shortcuts";
+
+declare module "@keycaps/react" {
+  interface Register {
+    shortcuts: typeof shortcuts;
+  }
+}
+```
+
+## 4. Add the provider
+
+### Next.js (App Router)
+
+```tsx title="app/layout.tsx"
+import { PlatformScript, ShortcutProvider } from "@keycaps/react";
+import { shortcuts } from "@/lib/shortcuts";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <PlatformScript />
+      </head>
+      <body>
+        <ShortcutProvider shortcuts={shortcuts}>{children}</ShortcutProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+`<PlatformScript />` sets `data-platform` on `<html>` before the first paint, so server-rendered keys show `⌘` or `Ctrl` with no flicker. Because the script changes an attribute on `<html>`, add `suppressHydrationWarning` to it. If you use a Content Security Policy with nonces, pass `nonce` to `<PlatformScript />`.
+
+`ShortcutProvider` is a client component and can be used directly in a server layout. The `shortcuts` object is plain data, so it can be passed from the server.
+
+### Vite and other client-only apps
+
+Wrap your app in `<ShortcutProvider shortcuts={shortcuts}>`. You do not need `<PlatformScript />`: the provider sets `data-platform` before the browser paints.
+
+## 5. Use it
+
+```tsx
+import { useShortcut } from "@keycaps/react";
+import { ShortcutHelp } from "@/components/ui/shortcut-help";
+import { ShortcutTooltip } from "@/components/ui/shortcut-tooltip";
+
+function IssueList() {
+  useShortcut("issue.create", () => openCreateIssue());
+  return (
+    <>
+      <ShortcutTooltip id="issue.create">
+        <Button>New issue</Button>
+      </ShortcutTooltip>
+      <ShortcutHelp id="help.open" />
+    </>
+  );
+}
+```
+
+## Adopting step by step
+
+You do not need to move every shortcut at once. keycaps works next to react-hotkeys-hook and other libraries. Move one shortcut at a time, starting with the ones that show in the UI.

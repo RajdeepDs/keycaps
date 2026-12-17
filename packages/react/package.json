@@ -1,6 +1,6 @@
 {
   "name": "@keycaps/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React bindings for keycaps: define each keyboard shortcut once, use it everywhere.",
   "license": "MIT",
   "type": "module",
@@ -22,7 +22,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p test-d"
   },
   "dependencies": {
-    "@keycaps/core": "^0.1.0"
+    "@keycaps/core": "^0.1.1"
   },
   "peerDependencies": {
     "react": ">=18"

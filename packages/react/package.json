@@ -38,7 +38,7 @@
     "url": "git+https://github.com/RajdeepDs/keycaps.git",
     "directory": "packages/react"
   },
-  "homepage": "https://keycaps.dev",
+  "homepage": "https://github.com/RajdeepDs/keycaps#readme",
   "bugs": "https://github.com/RajdeepDs/keycaps/issues",
   "keywords": [
     "react",

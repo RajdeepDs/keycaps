@@ -1,0 +1,52 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "keycaps",
+  "homepage": "https://github.com/RajdeepDs/keycaps",
+  "items": [
+    {
+      "name": "shortcut-kbd",
+      "type": "registry:ui",
+      "title": "Shortcut Kbd",
+      "description": "Shows the keys of a shortcut for the user's platform, without a hydration flicker.",
+      "dependencies": ["@keycaps/core", "@keycaps/react"],
+      "registryDependencies": ["kbd"],
+      "files": [{ "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" }]
+    },
+    {
+      "name": "shortcut-tooltip",
+      "type": "registry:ui",
+      "title": "Shortcut Tooltip",
+      "description": "A tooltip with a shortcut's label and keys. Sets aria-keyshortcuts.",
+      "dependencies": ["@keycaps/core", "@keycaps/react"],
+      "registryDependencies": ["kbd", "tooltip"],
+      "files": [
+        { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
+        { "path": "components/ui/shortcut-tooltip.tsx", "type": "registry:ui" }
+      ]
+    },
+    {
+      "name": "shortcut-help",
+      "type": "registry:ui",
+      "title": "Shortcut Help",
+      "description": "A searchable dialog with every shortcut, grouped.",
+      "dependencies": ["@keycaps/core", "@keycaps/react"],
+      "registryDependencies": ["kbd", "dialog", "input"],
+      "files": [
+        { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
+        { "path": "components/ui/shortcut-help.tsx", "type": "registry:ui" }
+      ]
+    },
+    {
+      "name": "shortcut-reveal",
+      "type": "registry:ui",
+      "title": "Shortcut Reveal",
+      "description": "Hold a key to show the shortcut of every marked element on screen.",
+      "dependencies": ["@keycaps/core", "@keycaps/react"],
+      "registryDependencies": ["kbd"],
+      "files": [
+        { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
+        { "path": "components/ui/shortcut-reveal.tsx", "type": "registry:ui" }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "keycaps",
-  "homepage": "https://keycaps.dev",
+  "homepage": "https://github.com/RajdeepDs/keycaps",
   "items": [
     {
       "name": "shortcut-kbd",

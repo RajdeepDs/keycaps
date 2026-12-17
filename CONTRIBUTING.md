@@ -33,7 +33,7 @@ CI runs all of these on every pull request.
 
 ## Keyboard layouts
 
-The layout tests in `packages/core/test/fixtures.json` describe real key presses. If a shortcut misbehaves on your layout, open the [key inspector](https://keycaps.dev/inspector), press the shortcut, copy the fixture and add it to that file in a pull request.
+The layout tests in `packages/core/test/fixtures.json` describe real key presses. If a shortcut misbehaves on your layout, run `bun run dev`, open the key inspector at `localhost:3000/inspector`, press the shortcut, copy the fixture and add it to that file in a pull request.
 
 ## Releases
 

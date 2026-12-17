@@ -4,7 +4,7 @@
 
 keycaps is a typed keyboard shortcut system for React apps. You define all shortcuts in one file. The handlers, the key labels, the tooltips, the help sheet and the command palette all read from that one definition.
 
-[Documentation](https://keycaps.dev/docs) · [Live demo](https://keycaps.dev) · [Key inspector](https://keycaps.dev/inspector)
+[Documentation](https://github.com/RajdeepDs/keycaps/tree/main/apps/docs/content/docs) · [Contributing](CONTRIBUTING.md)
 
 ---
 
@@ -84,10 +84,10 @@ npm install @keycaps/core @keycaps/react
 Add the UI components with the shadcn CLI. They are copied into your project, so you own the code and the styles:
 
 ```bash
-npx shadcn@latest add https://keycaps.dev/r/shortcut-kbd.json
-npx shadcn@latest add https://keycaps.dev/r/shortcut-tooltip.json
-npx shadcn@latest add https://keycaps.dev/r/shortcut-help.json
-npx shadcn@latest add https://keycaps.dev/r/shortcut-reveal.json
+npx shadcn@latest add https://raw.githubusercontent.com/RajdeepDs/keycaps/main/apps/docs/public/r/shortcut-kbd.json
+npx shadcn@latest add https://raw.githubusercontent.com/RajdeepDs/keycaps/main/apps/docs/public/r/shortcut-tooltip.json
+npx shadcn@latest add https://raw.githubusercontent.com/RajdeepDs/keycaps/main/apps/docs/public/r/shortcut-help.json
+npx shadcn@latest add https://raw.githubusercontent.com/RajdeepDs/keycaps/main/apps/docs/public/r/shortcut-reveal.json
 ```
 
 The components are built on the Radix version of shadcn/ui.
@@ -210,7 +210,7 @@ type ShortcutDef = {
 
 ### Core
 
-`createKeycaps`, `formatKeys`, `describeKeys`, `ariaKeyShortcuts`, `eventKey`, `bindingFromEvent` and `detectPlatform` work without React. See the [core docs](https://keycaps.dev/docs/core).
+`createKeycaps`, `formatKeys`, `describeKeys`, `ariaKeyShortcuts`, `eventKey`, `bindingFromEvent` and `detectPlatform` work without React. See the [core docs](https://github.com/RajdeepDs/keycaps/blob/main/apps/docs/content/docs/core.mdx).
 
 ### Components
 
@@ -227,7 +227,7 @@ To mark any element for the reveal overlay without a tooltip, add `data-shortcut
 
 ## Behaviour
 
-The full rules are in the [behaviour docs](https://keycaps.dev/docs/behaviour). In short:
+The full rules are in the [behaviour docs](https://github.com/RajdeepDs/keycaps/blob/main/apps/docs/content/docs/behaviour.mdx). In short:
 
 - **Scopes.** `global` is always active. The most recent scope wins. An `exclusive` scope blocks everything below it, including `global`, except shortcuts with `scope: "*"`.
 - **Sequences.** 1000 ms between keys. A single key cannot also start a sequence in the same scope.

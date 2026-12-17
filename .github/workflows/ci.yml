@@ -26,6 +26,8 @@ jobs:
       - run: bun run test
       - run: bun run size
       - run: bun run check:packages
+      # The registry is committed so GitHub can serve it. Fail if it is out of date.
+      - run: bun run --cwd apps/docs registry && git diff --exit-code -- apps/docs/public/r
 
   e2e:
     name: Browser tests

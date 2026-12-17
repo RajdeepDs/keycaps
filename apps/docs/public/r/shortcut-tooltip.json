@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "shortcut-tooltip",
+  "title": "Shortcut Tooltip",
+  "description": "A tooltip with a shortcut's label and keys. Sets aria-keyshortcuts.",
+  "dependencies": [
+    "@keycaps/core",
+    "@keycaps/react"
+  ],
+  "registryDependencies": [
+    "kbd",
+    "tooltip"
+  ],
+  "files": [
+    {
+      "path": "components/ui/shortcut-kbd.tsx",
+      "content": "\"use client\";\n\nimport { describeKeys, formatKeys, type Platform } from \"@keycaps/core\";\nimport { type ShortcutId, useShortcutDef } from \"@keycaps/react\";\nimport { Fragment } from \"react\";\nimport { Kbd, KbdGroup } from \"@/components/ui/kbd\";\nimport { cn } from \"@/lib/utils\";\n\n// Both platforms render. CSS keyed on <html data-platform> shows one, so server-rendered\n// HTML is right before hydration and nothing flickers. Without data-platform, \"other\" shows.\nconst visibleOn: Record<Platform, string> = {\n  mac: \"[html:not([data-platform=mac])_&]:hidden\",\n  other: \"[html[data-platform=mac]_&]:hidden\",\n};\n\nfunction Keys({\n  keys,\n  platform,\n  className,\n}: {\n  keys: string | readonly string[];\n  platform: Platform;\n  className?: string;\n}) {\n  return (\n    <span\n      data-slot=\"shortcut-kbd\"\n      className={cn(\"inline-flex items-center gap-1\", visibleOn[platform], className)}\n    >\n      <span className=\"sr-only\">{describeKeys(keys, platform)}</span>\n      <span aria-hidden className=\"inline-flex items-center gap-1\">\n        {formatKeys(keys, platform).map((step, i) => (\n          // biome-ignore lint/suspicious/noArrayIndexKey: steps never reorder\n          <Fragment key={i}>\n            {i > 0 && <span className=\"text-muted-foreground text-xs\">then</span>}\n            <KbdGroup>\n              {step.map((token) => (\n                <Kbd key={token}>{token}</Kbd>\n              ))}\n            </KbdGroup>\n          </Fragment>\n        ))}\n      </span>\n    </span>\n  );\n}\n\n/** The keys of a shortcut: `⌘ K` on Mac, `Ctrl K` on Windows and Linux. */\nexport function ShortcutKbd({ id, className }: { id: ShortcutId; className?: string }) {\n  const { keys } = useShortcutDef(id);\n  return (\n    <>\n      <Keys keys={keys} platform=\"mac\" className={className} />\n      <Keys keys={keys} platform=\"other\" className={className} />\n    </>\n  );\n}\n",
+      "type": "registry:ui"
+    },
+    {
+      "path": "components/ui/shortcut-tooltip.tsx",
+      "content": "\"use client\";\n\nimport { ariaKeyShortcuts } from \"@keycaps/core\";\nimport { type ShortcutId, usePlatform, useShortcutDef } from \"@keycaps/react\";\nimport type { ComponentProps, ReactNode } from \"react\";\nimport { ShortcutKbd } from \"@/components/ui/shortcut-kbd\";\nimport { Tooltip, TooltipContent, TooltipTrigger } from \"@/components/ui/tooltip\";\n\n/**\n * A tooltip with the shortcut's label and keys. Also sets `aria-keyshortcuts` on the\n * trigger and marks it for <ShortcutReveal />.\n */\nexport function ShortcutTooltip({\n  id,\n  children,\n  label,\n  side,\n  align,\n}: {\n  id: ShortcutId;\n  /** One element that can hold a ref, such as a button. */\n  children: ReactNode;\n  /** Defaults to the shortcut's label. */\n  label?: ReactNode;\n} & Pick<ComponentProps<typeof TooltipContent>, \"side\" | \"align\">) {\n  const def = useShortcutDef(id);\n  // null during server rendering and hydration, so the attribute never mismatches.\n  const platform = usePlatform();\n  return (\n    <Tooltip>\n      <TooltipTrigger\n        asChild\n        data-shortcut={id}\n        aria-keyshortcuts={(platform && ariaKeyShortcuts(def.keys, platform)) || undefined}\n      >\n        {children}\n      </TooltipTrigger>\n      <TooltipContent side={side} align={align}>\n        {label ?? def.label}\n        <ShortcutKbd id={id} />\n      </TooltipContent>\n    </Tooltip>\n  );\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

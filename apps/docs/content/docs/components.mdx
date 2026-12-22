@@ -9,6 +9,8 @@ The components are added with the shadcn CLI and live in your project, so you ca
 
 Shows the keys of a shortcut for the user's platform.
 
+<InstallCommands item="shortcut-kbd" />
+
 <Preview>
   <ShortcutKbd id="search.open" />
   <ShortcutKbd id="nav.docs" />
@@ -24,6 +26,8 @@ Both versions are in the HTML, and CSS keyed on `data-platform` shows one. So se
 ## `ShortcutTooltip`
 
 A tooltip with the shortcut's label and keys. It also sets `aria-keyshortcuts` on the trigger and marks it for `ShortcutReveal`.
+
+<InstallCommands item="shortcut-tooltip" />
 
 <Preview>
   <TooltipExample />
@@ -46,6 +50,8 @@ A tooltip with the shortcut's label and keys. It also sets `aria-keyshortcuts` o
 
 A dialog with every shortcut that is not `hidden`, grouped, with search. Press <ShortcutKbd id="help.open" /> on this site to open it.
 
+<InstallCommands item="shortcut-help" />
+
 ```tsx
 <ShortcutHelp id="help.open" />
 ```
@@ -61,6 +67,8 @@ While it is open, it activates the exclusive scope `keycaps.help`, so page short
 ## `ShortcutReveal`
 
 Hold a key to show a badge on every marked element on the screen. Try it: hold <kbd>Alt</kbd> (<kbd>⌥ Option</kbd> on Mac) on this page.
+
+<InstallCommands item="shortcut-reveal" />
 
 ```tsx
 <ShortcutReveal holdKey="alt" delay={300} />

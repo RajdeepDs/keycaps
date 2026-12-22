@@ -6,6 +6,6 @@ React bindings for [keycaps](https://github.com/RajdeepDs/keycaps): define each 
 npm install @keycaps/core @keycaps/react
 ```
 
-Documentation: https://github.com/RajdeepDs/keycaps#readme
+Documentation: https://keycaps-seven.vercel.app/docs
 
 License: MIT

@@ -26,7 +26,7 @@
     "url": "git+https://github.com/RajdeepDs/keycaps.git",
     "directory": "packages/core"
   },
-  "homepage": "https://github.com/RajdeepDs/keycaps#readme",
+  "homepage": "https://keycaps-seven.vercel.app",
   "bugs": "https://github.com/RajdeepDs/keycaps/issues",
   "keywords": [
     "keyboard",

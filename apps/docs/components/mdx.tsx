@@ -7,8 +7,11 @@ import { registryUrl } from "@/lib/shared";
 
 const ITEMS = ["shortcut-kbd", "shortcut-tooltip", "shortcut-help", "shortcut-reveal"];
 
-function InstallCommands() {
-  const code = ITEMS.map((item) => `npx shadcn@latest add ${registryUrl}/${item}.json`).join("\n");
+/** The install command for one component, or for all of them. */
+function InstallCommands({ item }: { item?: string }) {
+  const code = (item ? [item] : ITEMS)
+    .map((name) => `npx shadcn@latest add ${registryUrl}/${name}.json`)
+    .join("\n");
   return (
     <CodeBlock>
       <Pre>{code}</Pre>

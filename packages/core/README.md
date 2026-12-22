@@ -6,6 +6,6 @@ The framework-free engine of [keycaps](https://github.com/RajdeepDs/keycaps): ke
 npm install @keycaps/core @keycaps/react
 ```
 
-Documentation: https://github.com/RajdeepDs/keycaps#readme
+Documentation: https://keycaps-seven.vercel.app/docs
 
 License: MIT

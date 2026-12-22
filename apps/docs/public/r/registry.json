@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "keycaps",
-  "homepage": "https://github.com/RajdeepDs/keycaps",
+  "homepage": "https://keycaps-seven.vercel.app",
   "items": [
     {
       "name": "shortcut-kbd",

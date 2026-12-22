@@ -36,6 +36,16 @@ test("home page renders without console errors or hydration warnings", async ({ 
   expect(messages).toEqual([]);
 });
 
+test("every kind of page has a preview image that loads", async ({ page, request }) => {
+  for (const path of ["/", "/inspector", "/docs/components"]) {
+    await page.goto(path);
+    const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+    const { pathname, search } = new URL(image ?? "");
+    const response = await request.get(pathname + search);
+    expect(response.headers()["content-type"]).toBe("image/png");
+  }
+});
+
 test("data-platform is set before the page hydrates", async ({ page }) => {
   await page.addInitScript(() => {
     document.addEventListener("DOMContentLoaded", () => {

@@ -12,17 +12,17 @@ export const gitConfig = {
 
 export const githubUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
 
-/** The public URL of this site, for metadata. Set NEXT_PUBLIC_SITE_URL when it is deployed. */
-export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(
-  /\/$/,
-  "",
-);
+// Vercel sets this to the production domain, without the protocol.
+const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
-/**
- * Where `npx shadcn add` downloads the components. The built registry (public/r) is
- * committed, so GitHub serves it until the site has its own domain.
- */
-export const registryUrl = `https://raw.githubusercontent.com/${gitConfig.user}/${gitConfig.repo}/${gitConfig.branch}/apps/docs/public/r`;
+/** The public URL of this site. Set NEXT_PUBLIC_SITE_URL to override it, or on other hosts. */
+export const siteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (vercelDomain ? `https://${vercelDomain}` : "http://localhost:3000")
+).replace(/\/$/, "");
+
+/** Where `npx shadcn add` downloads the components. Served from public/r. */
+export const registryUrl = `${siteUrl}/r`;
 
 const getImageUrl = createGetUrl(docsImageRoute);
 

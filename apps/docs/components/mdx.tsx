@@ -1,4 +1,4 @@
-import { CodeBlock, Pre } from "fumadocs-ui/components/codeblock";
+import { ServerCodeBlock } from "fumadocs-ui/components/codeblock.rsc";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import { Preview, TooltipExample } from "@/components/mdx-examples";
@@ -12,11 +12,7 @@ function InstallCommands({ item }: { item?: string }) {
   const code = (item ? [item] : ITEMS)
     .map((name) => `npx shadcn@latest add ${registryUrl}/${name}.json`)
     .join("\n");
-  return (
-    <CodeBlock>
-      <Pre>{code}</Pre>
-    </CodeBlock>
-  );
+  return <ServerCodeBlock lang="bash" code={code} codeblock={{ className: "my-4" }} />;
 }
 
 export function getMDXComponents(components?: MDXComponents) {

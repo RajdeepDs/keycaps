@@ -29,6 +29,8 @@ keycaps.handle(event);                                 // Returns true if a hand
 
 `pushScope` puts the newest scope on top. When several scopes are pushed in the same microtask, each later one goes below the earlier ones. Component frameworks mount children before parents, so this keeps a child's scope on top of its parent's.
 
+`detach`, `off` and `pop` are functions that undo what created them. Call them when you clean up. `createKeycaps` throws on invalid key syntax, and `on` throws on an unknown ID.
+
 ## Formatting
 
 ```ts
@@ -42,14 +44,18 @@ describeKeys("g i", "other");        // "G then I"
 ariaKeyShortcuts("mod+k", "mac");    // "Meta+K"
 ```
 
+With an array of alternatives, `formatKeys` and `describeKeys` use the first one. `ariaKeyShortcuts` lists all of them and leaves out sequences, which ARIA cannot express.
+
 ## Reading events
 
 ```ts
 import { bindingFromEvent, eventKey } from "@keycaps/core";
 
-eventKey(event);                  // The key keycaps matches on, e.g. "k" for Russian "л"
+eventKey(event);                  // The key Keycaps matches on, e.g. "k" for Russian "л"
 bindingFromEvent(event, "mac");   // "mod+shift+p", useful for recording shortcuts
 ```
+
+Both return `null` when the user presses a modifier alone.
 
 ## Platform
 

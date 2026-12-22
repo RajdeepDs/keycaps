@@ -8,7 +8,7 @@ description: Scopes, sequences, inputs, keyboard layouts and server rendering.
 - The `global` scope is always active, unless an exclusive scope blocks it.
 - `useScope` activates a scope on mount and deactivates it on unmount.
 - The most recently activated scope wins. When a modal and the page behind it both use `escape`, the modal's shortcut fires.
-- A scope mounted together with its parent stays above the parent. React runs a child's effects before its parent's; keycaps corrects for this.
+- A scope mounted together with its parent stays above the parent. React runs a child's effects before its parent's; Keycaps corrects for this.
 - An `exclusive` scope blocks every scope below it, including `global`.
 - Shortcuts with `scope: "*"` are active everywhere, even under an exclusive scope. Use it for keys like the help sheet.
 - If two components activate the same scope, it stays active until both unmount.
@@ -16,9 +16,10 @@ description: Scopes, sequences, inputs, keyboard layouts and server rendering.
 ## Sequences
 
 - The default time between keys is 1000 ms. Change it with `sequenceTimeout` on the provider.
+- Sequences work across scopes. A page's `g i` does not hide a global `g d`.
 - Pressing a modifier alone, such as Shift, does not break a sequence.
 - If the next key does not continue the sequence, it is handled as a fresh key press.
-- A single key cannot also be the first key of a sequence in the same scope. For example, `g` and `g i` together are not allowed: development shows a warning.
+- A single key cannot also be the first key of a sequence in the same scope. For example, with `g` and `g i` together, `g i` never fires. Development shows a warning.
 
 ## Inputs and IME
 
@@ -30,18 +31,18 @@ description: Scopes, sequences, inputs, keyboard layouts and server rendering.
 ## Key repeat and other handlers
 
 - Holding a key down fires a shortcut once. Set `repeat: true` for keys like `j` and `k` in a list.
-- If another handler already called `preventDefault()` on the event, for example a menu that handled an arrow key, keycaps ignores it.
+- If another handler already called `preventDefault()` on the event, for example a menu that handled an arrow key, Keycaps ignores it.
 
 ## Keyboard layouts
 
-keycaps matches what the user sees on their keyboard, not where the key is.
+Keycaps matches what the user sees on their keyboard, not where the key is.
 
 1. The matcher compares `event.key` when it is a plain ASCII character. A French user presses the key labelled A for `a`, even though it sits where Q is on a US keyboard.
-2. If `event.key` is not ASCII (Russian, Hindi, Greek), the matcher uses the letter or digit from `event.code`. A Russian user presses `Ctrl` + the key labelled К/K for `mod+k`.
+2. If `event.key` is not ASCII (Russian, Hindi, Greek), the matcher uses the letter or digit from `event.code`. On a Russian keyboard, the K key types `л`, and `Ctrl` with that key still matches `mod+k`.
 3. On Mac, Option changes letters into symbols (Option + P is `π`) or dead keys (Option + N). The matcher uses `event.code` for these too, so `alt+p` and `alt+n` work.
 4. On Windows, AltGr is reported as Ctrl + Alt. A character typed with AltGr, such as `@` on a German keyboard, counts as a plain character.
 
-The [key inspector](/inspector) shows how keycaps reads any key press. If a layout behaves unexpectedly, record a fixture there and open an issue.
+The [key inspector](/inspector) shows how Keycaps reads any key press. If a layout behaves unexpectedly, record a fixture there and open an issue.
 
 ## Platform display and server rendering
 
@@ -49,11 +50,11 @@ The server does not know the user's platform. `<PlatformScript />` sets `data-pl
 
 ## Conflicts
 
-In development, keycaps warns in the console when:
+In development, Keycaps warns in the console when:
 
 - Two shortcuts use the same keys in the same scope, on Mac or on Windows and Linux.
 - A single key is also the start of a sequence in the same scope.
 - A shortcut uses `shift` with a digit or symbol.
-- A shortcut uses a key the browser keeps for itself, such as `mod+w`, `mod+t` or `mod+n`.
+- A shortcut uses a key the browser keeps for itself, such as `mod+w`, `mod+t` or `mod+n`, with or without Shift.
 
 The checks are removed from production builds.

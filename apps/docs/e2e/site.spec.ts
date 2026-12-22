@@ -147,6 +147,40 @@ test("demo: the sequence g m switches views", async ({ page }) => {
   await expect(demo.getByRole("button", { name: "Inbox" })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("demo: changing the key updates the handler, the tooltip and the help sheet", async ({
+  page,
+}) => {
+  const demo = await openDemo(page);
+  const input = demo.getByRole("textbox", { name: "Issue title" });
+  const newIssue = demo.getByRole("button", { name: "New issue" });
+  await page.getByRole("button", { name: "n", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Shortcut definitions" })).toContainText(
+    'keys: "n"',
+  );
+  await expect(newIssue).toHaveAttribute("aria-keyshortcuts", "N");
+
+  await page.keyboard.press("c");
+  await expect(input).toHaveCount(0);
+  await page.keyboard.press("n");
+  await expect(input).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(input).toHaveCount(0);
+
+  await page.keyboard.press("?");
+  const row = page
+    .getByRole("dialog", { name: "Keyboard shortcuts" })
+    .locator("dl > div", { hasText: "Create issue" });
+  await expect(row.locator("[data-slot=kbd]").filter({ visible: true })).toHaveText("N");
+});
+
+test("demo: the new key can be a sequence", async ({ page }) => {
+  const demo = await openDemo(page);
+  await page.getByRole("button", { name: "g c", exact: true }).click();
+  await page.keyboard.press("g");
+  await page.keyboard.press("c");
+  await expect(demo.getByRole("textbox", { name: "Issue title" })).toBeFocused();
+});
+
 test("demo keys do nothing when the demo is off screen", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

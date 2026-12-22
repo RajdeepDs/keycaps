@@ -20,6 +20,8 @@ html > body[data-scroll-locked] {
 }
 
 @theme inline {
+  --color-signal: var(--signal);
+  --color-code-string: var(--code-string);
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -86,7 +88,10 @@ html > body[data-scroll-locked] {
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --radius: 0.375rem;
+  /* Only for a key that fires or a choice that is active, like the accent key on a keyboard. */
+  --signal: oklch(0.64 0.2 41);
+  --code-string: #0a3069;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -98,6 +103,8 @@ html > body[data-scroll-locked] {
 }
 
 .dark {
+  --signal: oklch(0.7 0.19 45);
+  --code-string: #a5d6ff;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -140,5 +147,60 @@ html > body[data-scroll-locked] {
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* The search box draws a <kbd> box around ShortcutKbd, which already has its own. */
+[data-search-full] > div > kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Home page: key labels look like key caps, and move when their shortcut fires. */
+.home [data-slot="kbd"] {
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.home [data-fired] [data-slot="kbd"] {
+  animation: key-press 450ms ease-out;
+}
+
+.home [data-key-copy] {
+  margin-inline: 2px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--signal) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--signal) 55%, transparent);
+}
+
+.home .code-line[data-fired] {
+  animation: line-fired 1.2s ease-out;
+}
+
+@keyframes key-press {
+  0%,
+  35% {
+    translate: 0 var(--key-travel, 1px);
+    border-color: var(--signal);
+    background: var(--signal);
+    color: oklch(0.145 0 0);
+  }
+}
+
+@keyframes line-fired {
+  0%,
+  40% {
+    background: color-mix(in oklab, var(--signal) 18%, transparent);
+    box-shadow: inset 2px 0 var(--signal);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home {
+    --key-travel: 0;
   }
 }

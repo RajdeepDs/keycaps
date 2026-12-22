@@ -1,8 +1,10 @@
 "use client";
 
 import { Search } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
+import { ShortcutHelp } from "@/components/ui/shortcut-help";
 import { ShortcutTooltip } from "@/components/ui/shortcut-tooltip";
 
 export function Preview({ children }: { children: ReactNode }) {
@@ -24,5 +26,29 @@ export function TooltipExample() {
         Search
       </Button>
     </ShortcutTooltip>
+  );
+}
+
+export function HelpExample() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ShortcutTooltip id="help.open">
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          Show all shortcuts
+        </Button>
+      </ShortcutTooltip>
+      <ShortcutHelp id="help.open" open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
+/** The key <ShortcutReveal /> listens for: Alt, which Mac keyboards label Option. */
+export function HoldKey() {
+  return (
+    <Kbd>
+      <span className="[html[data-platform=mac]_&]:hidden">Alt</span>
+      <span className="[html:not([data-platform=mac])_&]:hidden">⌥ Option</span>
+    </Kbd>
   );
 }

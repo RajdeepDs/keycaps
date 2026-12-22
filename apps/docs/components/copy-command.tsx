@@ -2,11 +2,17 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 
-export function CopyCommand({ command }: { command: string }) {
+export function CopyCommand({ command, className }: { command: string; className?: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex items-center gap-3 rounded-lg border bg-card py-1.5 pr-1.5 pl-4 font-mono text-sm shadow-xs">
+    <div
+      className={cn(
+        "flex items-center gap-3 rounded-lg border bg-card py-1.5 pr-1.5 pl-4 font-mono text-sm",
+        className,
+      )}
+    >
       <span aria-hidden className="select-none text-muted-foreground">
         $
       </span>

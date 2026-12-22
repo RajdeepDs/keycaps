@@ -11,7 +11,7 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "keycaps — define each keyboard shortcut once", template: "%s · keycaps" },
+  title: { default: "Keycaps", template: "%s · Keycaps" },
   description:
     "Typed keyboard shortcuts for React. Handlers, labels, tooltips and the help sheet all read from one definition.",
 };

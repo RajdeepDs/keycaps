@@ -1,6 +1,6 @@
 import { createGetUrl } from "fumadocs-core/source";
 
-export const appName = "keycaps";
+export const appName = "Keycaps";
 export const docsRoute = "/docs";
 export const docsImageRoute = "/og/docs";
 

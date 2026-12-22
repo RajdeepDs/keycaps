@@ -239,3 +239,11 @@ test("the registry serves installable components", async ({ request }) => {
     expect(item.files.at(-1).content).toContain("export function");
   }
 });
+
+test("the Markdown docs contain the real install commands", async ({ request }) => {
+  for (const path of ["/docs/installation.md", "/docs/components.md", "/llms-full.txt"]) {
+    const text = await (await request.get(path)).text();
+    expect(text).toContain("/r/shortcut-kbd.json");
+    expect(text).not.toContain("<InstallCommands");
+  }
+});

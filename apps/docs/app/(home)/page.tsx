@@ -7,7 +7,7 @@ import { HomeHints } from "@/components/home-hints";
 import { HelpExample, HoldKey, TooltipExample } from "@/components/mdx-examples";
 import { Button } from "@/components/ui/button";
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd";
-import { githubUrl, registryUrl } from "@/lib/shared";
+import { githubUrl, installCommands } from "@/lib/shared";
 
 const INSTALL = "npm install @keycaps/core @keycaps/react";
 
@@ -257,10 +257,7 @@ export default function HomePage() {
               </div>
               <div className="flex min-h-9 items-center">{preview}</div>
               <div className="min-w-0 md:col-span-2 lg:col-span-1">
-                <CopyCommand
-                  command={`npx shadcn@latest add ${registryUrl}/${item}.json`}
-                  className="text-xs"
-                />
+                <CopyCommand command={installCommands(item)} className="text-xs" />
               </div>
             </li>
           ))}

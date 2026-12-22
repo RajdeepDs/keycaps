@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function InspectorPage() {
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pt-12 pb-24 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl px-4 pt-12 pb-24">
       <h1 className="font-semibold text-3xl tracking-tight">Key inspector</h1>
       <p className="mt-3 max-w-2xl text-muted-foreground">
         Press any key. You see what the browser reports and how keycaps reads it. Use it to debug a

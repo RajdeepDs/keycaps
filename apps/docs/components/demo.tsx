@@ -3,10 +3,13 @@
 import { type ShortcutId, useScope, useShortcut } from "@keycaps/react";
 import { CheckCircle2, Circle, CircleDot, Plus } from "lucide-react";
 import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { HoldKey } from "@/components/mdx-examples";
+import { useCreateKeys } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd";
 import { ShortcutTooltip } from "@/components/ui/shortcut-tooltip";
+import { shortcuts } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 
 interface Issue {
@@ -63,8 +66,8 @@ interface LogEntry {
 
 const STATUS_ICON = {
   todo: <Circle className="size-4 text-muted-foreground" aria-hidden />,
-  progress: <CircleDot className="size-4 text-amber-500" aria-hidden />,
-  done: <CheckCircle2 className="size-4 text-emerald-500" aria-hidden />,
+  progress: <CircleDot className="size-4 text-foreground" aria-hidden />,
+  done: <CheckCircle2 className="size-4 text-muted-foreground" aria-hidden />,
 };
 
 /** A small issue tracker driven entirely by keycaps. */
@@ -86,7 +89,7 @@ export function Demo() {
 
   const record = (id: ShortcutId, label: string) => {
     counter.current += 1;
-    setLog((l) => [{ n: counter.current, id, label }, ...l].slice(0, 5));
+    setLog((l) => [{ n: counter.current, id, label }, ...l].slice(0, 3));
   };
 
   const update = (key: string | undefined, change: (issue: Issue) => Issue) =>
@@ -131,14 +134,21 @@ export function Demo() {
     record("draft.submit", `Created ${key}`);
   };
 
+  const fired = log[0];
+
   return (
-    <div ref={ref} className="grid gap-4 lg:grid-cols-[1fr_17rem]">
+    <div
+      ref={ref}
+      className="grid overflow-hidden rounded-xl border bg-card text-card-foreground lg:grid-cols-[26rem_1fr]"
+    >
+      <Definitions fired={fired} />
+
       <section
         aria-label="Demo issue tracker"
-        className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm"
+        className="flex min-w-0 flex-col border-t lg:border-t-0 lg:border-l"
       >
-        <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
-          <nav aria-label="Views" className="flex gap-1">
+        <header className="flex h-11 items-center justify-between gap-2 border-b px-3">
+          <nav aria-label="Views" className="flex gap-4">
             {(["inbox", "mine"] as const).map((v) => (
               <ShortcutTooltip key={v} id={v === "inbox" ? "view.inbox" : "view.mine"}>
                 <Button
@@ -165,7 +175,7 @@ export function Demo() {
 
         {drafting && <Draft onSave={create} onCancel={() => setDrafting(false)} />}
 
-        <ul aria-label="Issues" className="divide-y">
+        <ul aria-label="Issues" className="flex-1 divide-y border-b">
           {visible.length === 0 && (
             <li className="px-4 py-10 text-center text-muted-foreground text-sm">
               Nothing assigned to you. Press <ShortcutKbd id="issue.assign" /> on an issue.
@@ -178,13 +188,13 @@ export function Demo() {
                 key={issue.key}
                 aria-current={active || undefined}
                 className={cn(
-                  "relative flex items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-100",
+                  "relative flex items-center gap-3 px-4 py-3 text-sm",
                   active && "bg-accent",
                 )}
                 onPointerDown={() => setSelected(index)}
               >
                 {active && (
-                  <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-primary" />
+                  <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-signal" />
                 )}
                 <span className="w-12 shrink-0 font-mono text-muted-foreground text-xs">
                   {issue.key}
@@ -214,31 +224,30 @@ export function Demo() {
           })}
         </ul>
 
-        <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-2.5 text-muted-foreground text-xs">
-          <Hint id="issue.next" text="Next" />
-          <Hint id="issue.assign" text="Assign to me" />
-          <Hint id="issue.done" text="Done" />
+        <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-muted-foreground text-xs">
+          <Hint id="issue.create" text="New" fired={fired} />
+          <Hint id="issue.next" text="Next" fired={fired} />
+          <Hint id="issue.assign" text="Assign to me" fired={fired} />
+          <Hint id="issue.done" text="Done" fired={fired} />
         </footer>
       </section>
 
-      <aside aria-label="Shortcut log" className="rounded-xl border bg-card p-4 text-sm shadow-sm">
-        <h3 className="mb-3 font-medium text-muted-foreground text-xs uppercase tracking-wide">
-          Fired shortcuts
-        </h3>
-        <ol aria-live="polite" className="space-y-2">
+      <aside
+        aria-label="Shortcut log"
+        className="grid min-h-24 min-w-0 gap-2 border-t p-4 text-xs lg:col-span-2 lg:grid-cols-[24rem_1fr] lg:gap-8"
+      >
+        <h3 className="text-muted-foreground">Fired shortcuts</h3>
+        <ol aria-live="polite" className="space-y-1.5">
           {log.length === 0 && (
-            <li className="text-muted-foreground">
+            <li className="text-pretty text-muted-foreground leading-5">
               Press <ShortcutKbd id="issue.create" />, <ShortcutKbd id="issue.next" /> or{" "}
               <ShortcutKbd id="view.mine" />. Hold <HoldKey /> to see every shortcut on screen.
             </li>
           )}
           {log.map((entry) => (
-            <li
-              key={entry.n}
-              className="fade-in-0 slide-in-from-top-1 animate-in duration-200 motion-reduce:animate-none"
-            >
-              <code className="font-mono text-xs">{entry.id}</code>
-              <span className="block text-muted-foreground text-xs">{entry.label}</span>
+            <li key={entry.n} className="flex gap-4">
+              <code className="w-24 shrink-0 font-mono">{entry.id}</code>{" "}
+              <span className="truncate text-muted-foreground">{entry.label}</span>
             </li>
           ))}
         </ol>
@@ -282,22 +291,103 @@ function Draft({ onSave, onCancel }: { onSave: (title: string) => void; onCancel
   );
 }
 
-function Hint({ id, text }: { id: ShortcutId; text: string }) {
+function Hint({ id, text, fired }: { id: ShortcutId; text: string; fired?: LogEntry }) {
+  const hit = fired?.id === id;
   return (
-    <span className="inline-flex items-center gap-1.5">
+    // A new key restarts the press animation each time the shortcut fires.
+    <span
+      key={hit ? fired.n : 0}
+      data-fired={hit || undefined}
+      className="inline-flex items-center gap-1.5"
+    >
       <ShortcutKbd id={id} /> {text}
     </span>
   );
 }
 
-/** The key <ShortcutReveal /> listens for: Alt, which Mac keyboards label Option. */
-function HoldKey() {
+const KEY_CHOICES = ["c", "n", "g c", "mod+j"];
+const LISTED = ["issue.next", "issue.assign", "issue.done", "view.mine"] as const;
+
+/** lib/shortcuts.ts, shortened. The line of a shortcut lights up when it fires. */
+function Definitions({ fired }: { fired?: LogEntry }) {
+  const [keys, setKeys] = useCreateKeys();
+  const create = shortcuts["issue.create"];
+
+  const line = (id: ShortcutId) => ({
+    key: `${id}-${fired?.id === id ? fired.n : 0}`,
+    "data-fired": fired?.id === id || undefined,
+    className: "code-line block px-4",
+  });
+
+  const { key: createKey, ...createLine } = line("issue.create");
+
   return (
-    <kbd className="rounded-sm border bg-muted px-1 font-medium font-sans text-muted-foreground text-xs">
-      <span className="[html[data-platform=mac]_&]:hidden">Alt</span>
-      <span className="[html:not([data-platform=mac])_&]:hidden">⌥ Option</span>
-    </kbd>
+    <section aria-label="Shortcut definitions" className="min-w-0">
+      <p className="flex h-11 items-center border-b px-4 font-mono text-muted-foreground text-xs">
+        lib/shortcuts.ts
+      </p>
+      <pre className="overflow-x-auto py-3 font-mono text-[13px] text-muted-foreground leading-6">
+        <code className="block w-max min-w-full">
+          <span className="block px-4">
+            <span className="text-foreground">export const shortcuts = defineShortcuts</span>
+            {"({"}
+          </span>
+          <span key={createKey} {...createLine}>
+            {"  "}
+            <Str>issue.create</Str>
+            {": {\n    keys: "}
+            <Str>{keys}</Str>
+            {",\n    label: "}
+            <Str>{create.label}</Str>
+            {",\n  },"}
+          </span>
+          {LISTED.map((id) => {
+            const { key, ...props } = line(id);
+            const def = shortcuts[id].keys;
+            const all: readonly string[] = typeof def === "string" ? [def] : def;
+            return (
+              <span key={key} {...props}>
+                {"  "}
+                <Str>{id}</Str>
+                {": { keys: "}
+                {all.length > 1 && "["}
+                {all.map((k, i) => (
+                  <span key={k}>
+                    {i > 0 && ", "}
+                    <Str>{k}</Str>
+                  </span>
+                ))}
+                {all.length > 1 && "]"}
+                {", … },"}
+              </span>
+            );
+          })}
+          <span className="block px-4">{"});"}</span>
+        </code>
+      </pre>
+      <fieldset className="flex flex-wrap items-center gap-2 border-t px-4 py-3">
+        <legend className="sr-only">Keys for issue.create</legend>
+        <span aria-hidden className="mr-1 text-muted-foreground text-xs">
+          Keys for <code className="font-mono text-foreground">issue.create</code>
+        </span>
+        {KEY_CHOICES.map((choice) => (
+          <button
+            key={choice}
+            type="button"
+            aria-pressed={keys === choice}
+            onClick={() => setKeys(choice)}
+            className="h-7 rounded-md border px-2 font-mono text-xs transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-signal aria-pressed:bg-signal/10"
+          >
+            {choice}
+          </button>
+        ))}
+      </fieldset>
+    </section>
   );
+}
+
+function Str({ children }: { children: string }) {
+  return <span className="text-code-string">"{children}"</span>;
 }
 
 function useInView(ref: RefObject<HTMLElement | null>) {

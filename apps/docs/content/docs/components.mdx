@@ -23,6 +23,11 @@ Shows the keys of a shortcut for the user's platform.
 
 Both versions are in the HTML, and CSS keyed on `data-platform` shows one. So server-rendered pages are right before hydration. Screen readers hear a spoken label such as "Command K" or "G then D".
 
+| Prop | Type | Description |
+| --- | --- | --- |
+| `id` | `ShortcutId` | The shortcut |
+| `className` | `string` | Added to the element around the keys |
+
 ## `ShortcutTooltip`
 
 A tooltip with the shortcut's label and keys. It also sets `aria-keyshortcuts` on the trigger and marks it for `ShortcutReveal`.
@@ -44,7 +49,7 @@ A tooltip with the shortcut's label and keys. It also sets `aria-keyshortcuts` o
 | `id` | `ShortcutId` | The shortcut |
 | `children` | `ReactNode` | One element that can hold a ref, such as a button |
 | `label` | `ReactNode` | Defaults to the shortcut's label |
-| `side`, `align` | | Passed to the tooltip content |
+| `side`, `align` | `TooltipContent` props | Where the tooltip opens |
 
 ## `ShortcutHelp`
 
@@ -59,10 +64,12 @@ A dialog with every shortcut that is not `hidden`, grouped, with search. Press <
 | Prop | Type | Description |
 | --- | --- | --- |
 | `id` | `ShortcutId` | The shortcut that opens it. Define it in your shortcuts, for example with `keys: "?"`. |
-| `open`, `onOpenChange` | | Control it yourself, for example from a menu item |
+| `open`, `onOpenChange` | `boolean`, `(open: boolean) => void` | Control it yourself, for example from a menu item |
 | `title` | `string` | Default "Keyboard shortcuts" |
 
 While it is open, it activates the exclusive scope `keycaps.help`, so page shortcuts stop. Focus moves into the dialog and returns when it closes.
+
+To open the help sheet from inside a modal with an exclusive scope, give its shortcut `scope: "*"`.
 
 ## `ShortcutReveal`
 

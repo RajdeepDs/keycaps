@@ -1,7 +1,9 @@
 ---
 title: Installation
-description: Add keycaps to a Next.js or Vite app.
+description: Add Keycaps to a Next.js or Vite app.
 ---
+
+You need React 18 or later. Keycaps supports the latest two versions of Chrome, Edge, Firefox and Safari.
 
 ## 1. Install the packages
 
@@ -31,7 +33,7 @@ export const shortcuts = defineShortcuts({
 
 ## 3. Register the type
 
-Do this once. After this, every hook and component knows your shortcut IDs.
+Do this once. After this, every hook and component knows your shortcut IDs: they autocomplete, and a typo is a type error.
 
 ```ts title="keycaps.d.ts"
 import type { shortcuts } from "./lib/shortcuts";
@@ -71,12 +73,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 ### Vite and other client-only apps
 
-Wrap your app in `<ShortcutProvider shortcuts={shortcuts}>`. You do not need `<PlatformScript />`: the provider sets `data-platform` before the browser paints.
+Wrap your app in the provider:
+
+```tsx title="src/main.tsx"
+import { ShortcutProvider } from "@keycaps/react";
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import { shortcuts } from "./lib/shortcuts";
+
+createRoot(document.getElementById("root")!).render(
+  <ShortcutProvider shortcuts={shortcuts}>
+    <App />
+  </ShortcutProvider>,
+);
+```
+
+You do not need `<PlatformScript />`: the provider sets `data-platform` before the browser paints.
 
 ## 5. Use it
 
 ```tsx
 import { useShortcut } from "@keycaps/react";
+import { Button } from "@/components/ui/button";
 import { ShortcutHelp } from "@/components/ui/shortcut-help";
 import { ShortcutTooltip } from "@/components/ui/shortcut-tooltip";
 
@@ -93,6 +111,8 @@ function IssueList() {
 }
 ```
 
+Press `C` to run the handler, hover the button to see its keys, and press `?` to open the help sheet.
+
 ## Adopting step by step
 
-You do not need to move every shortcut at once. keycaps works next to react-hotkeys-hook and other libraries. Move one shortcut at a time, starting with the ones that show in the UI.
+You do not need to move every shortcut at once. Keycaps works next to react-hotkeys-hook and other libraries. Move one shortcut at a time, starting with the ones that show in the UI.

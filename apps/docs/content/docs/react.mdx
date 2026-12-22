@@ -15,6 +15,8 @@ description: The provider and hooks in @keycaps/react.
 
 The provider adds one `keydown` listener to `window`. Changing `sequenceTimeout` or `singleKeyShortcuts` takes effect right away, so you can connect them to a user setting.
 
+A new `shortcuts` object restarts the engine. If you build it at runtime, for example from keys the user chose, wrap it in `useMemo`.
+
 ## `useShortcut(id, handler, options?)`
 
 Attaches a handler to a shortcut while the component is mounted.
@@ -26,6 +28,7 @@ useShortcut("issue.create", (event) => openCreateIssue(), { enabled: true });
 - The handler always sees the latest props and state. Re-renders do not register it again.
 - If several mounted components handle the same ID, the one mounted last wins. When it unmounts, the previous one handles the shortcut again.
 - A shortcut with no mounted handler does nothing and does not call `preventDefault()`, so the browser's own behaviour is kept.
+- An ID that is not in your shortcuts throws an error.
 
 ## `useScope(name, options?)`
 
@@ -48,17 +51,19 @@ Returns every shortcut, with `keys` always as an array. Use it to build a comman
 const list = useShortcuts();
 // [{ id: "issue.create", label: "Create issue", group: "Issues", keys: ["c"] }, …]
 
-list.map((s) => (
-  <CommandItem key={s.id} onSelect={() => run(s.id)}>
+return list.map((s) => (
+  <CommandItem key={s.id} onSelect={() => runAction(s.id)}>
     {s.label}
     <ShortcutKbd id={s.id} />
   </CommandItem>
 ));
 ```
 
+`runAction` is your own function. Keycaps runs handlers on key presses only, so keep your actions somewhere that both the palette and `useShortcut` can call.
+
 ## `useShortcutDef(id)`
 
-Returns the definition of one shortcut.
+Returns the definition of one shortcut, as you wrote it. Use it to build your own component around a shortcut ID.
 
 ## `usePlatform()`
 
@@ -67,3 +72,21 @@ Returns `"mac"`, `"other"`, or `null` during server rendering and hydration. Use
 ## `<PlatformScript nonce? />`
 
 Put it in `<head>`. It sets `data-platform="mac"` or `"other"` on `<html>` before the first paint. It is a server component, so the script is never rendered again on the client.
+
+## Types
+
+| Type | What it is |
+| --- | --- |
+| `ShortcutId` | Every registered ID, for the props of your own components. Before you [register the type](/docs/installation#3-register-the-type), it is `string`. |
+| `ShortcutInfo` | One item from `useShortcuts()` |
+| `ShortcutDef` | One definition, as passed to `defineShortcuts` |
+| `Platform` | `"mac" \| "other"` |
+| `ShortcutProviderProps` | The props of `<ShortcutProvider>` |
+
+```tsx
+import type { ShortcutId } from "@keycaps/react";
+
+function MenuShortcut({ id }: { id: ShortcutId }) {
+  return <ShortcutKbd id={id} className="ml-auto" />;
+}
+```

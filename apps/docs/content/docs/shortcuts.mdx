@@ -5,7 +5,9 @@ description: The shortcut definition and the key syntax.
 
 ## `defineShortcuts(definitions)`
 
-Creates the typed registry. Each key of the object is a shortcut ID. Invalid key syntax throws when the provider starts, so a typo fails on page load and not silently.
+Creates the typed registry. Each key of the object is a shortcut ID. Any string works as an ID. This site uses `area.action`, such as `issue.create`.
+
+Invalid key syntax, such as `mdo+k`, throws an error when the provider starts. A typo fails on page load and not silently.
 
 ```ts
 type ShortcutDef = {
@@ -38,7 +40,7 @@ type ShortcutDef = {
 Modifier names: `mod`, `ctrl` (`control`), `alt` (`option`, `opt`), `shift`, `meta` (`cmd`, `command`). Key aliases: `esc`, `return`, `up`, `down`, `left`, `right`, `del`.
 
 <Callout title="Why write the symbol?">
-  On a US keyboard `?` is Shift + `/`. On a French keyboard it is Shift + `,`. Writing `?` matches the character the user typed, on any layout. keycaps ignores Shift for digits and symbols unless you write it, and warns in development if you write `shift+/`.
+  On a US keyboard `?` is Shift + `/`. On a French keyboard it is Shift + `,`. Writing `?` matches the character the user typed, on any layout. Keycaps ignores Shift for digits and symbols unless you write it, and warns in development if you write `shift+/`.
 </Callout>
 
 ## Alternatives
@@ -48,3 +50,7 @@ Use an array when more than one binding should trigger a shortcut. Alternatives 
 ```ts
 "issue.next": { keys: ["j", "arrowdown"], label: "Next issue", repeat: true },
 ```
+
+## Keys to avoid
+
+Browsers keep `mod+w`, `mod+t` and `mod+n` for themselves, with or without Shift. They never reach the page, so Keycaps warns about them in development. See [Conflicts](/docs/behaviour#conflicts) for everything it checks.

@@ -1,125 +1,322 @@
+import { ServerCodeBlock } from "fumadocs-ui/components/codeblock.rsc";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CopyCommand } from "@/components/copy-command";
 import { Demo } from "@/components/demo";
 import { HomeHints } from "@/components/home-hints";
+import { HelpExample, HoldKey, TooltipExample } from "@/components/mdx-examples";
 import { Button } from "@/components/ui/button";
-import { githubUrl } from "@/lib/shared";
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd";
+import { githubUrl, installCommands } from "@/lib/shared";
 
-const BEFORE = `useHotkeys("c", openCreateIssue);
+const INSTALL = "npm install @keycaps/core @keycaps/react";
 
-<Tooltip content={<>Create issue <kbd>C</kbd></>}>…</Tooltip>
-<MenuItem>Create issue <kbd>C</kbd></MenuItem>
-
-const help = [{ label: "Create issue", keys: ["C"] }, /* …80 more */];`;
-
-const AFTER = `// shortcuts.ts — the only place keys are written
-export const shortcuts = defineShortcuts({
-  "issue.create": { keys: "c", label: "Create issue", group: "Issues" },
-});
-
-// anywhere
-useShortcut("issue.create", openCreateIssue);
-<ShortcutTooltip id="issue.create"><Button>New issue</Button></ShortcutTooltip>
-<ShortcutHelp id="help.open" />`;
-
-const FEATURES = [
-  ["Typed IDs", "Autocomplete for every shortcut ID. A typo is a type error."],
-  [
-    "Right keys per platform",
-    "⌘ K on Mac, Ctrl K on Windows and Linux. Server-rendered without a flicker.",
-  ],
-  [
-    "Every keyboard layout",
-    "AZERTY, QWERTZ, Dvorak, Russian, Hindi and Mac Option keys match what users expect.",
-  ],
-  [
-    "Scopes and sequences",
-    "Modal keys win while the modal is open. Linear-style sequences like G then I.",
-  ],
-  ["Safe while typing", "Keys never fire in inputs or during IME composition unless you allow it."],
-  [
-    "Conflict warnings",
-    "Development warns about shared keys, sequence clashes and browser-reserved keys.",
-  ],
-  [
-    "Accessible",
-    "aria-keyshortcuts, spoken labels, a real dialog, and a switch for single-key shortcuts (WCAG 2.1.4).",
-  ],
-  ["Small", "The core is under 3 KB gzipped, with zero dependencies."],
+/** One shortcut written by hand in four files. */
+const COPIES = [
+  ["issue-list.tsx", `useHotkeys("c", openCreateIssue);`],
+  ["toolbar.tsx", `<Tooltip content={<>Create issue <kbd>C</kbd></>}>…</Tooltip>`],
+  ["issue-menu.tsx", `<MenuItem>Create issue <kbd>C</kbd></MenuItem>`],
+  ["help-sheet.tsx", `const help = [{ label: "Create issue", keys: ["C"] }, /* …80 more */];`],
 ] as const;
+
+const STEPS = [
+  {
+    title: "Define",
+    text: "Keys, label and group live together in one typed object. No other file mentions a key.",
+    file: "lib/shortcuts.ts",
+    code: `export const shortcuts = defineShortcuts({
+  "help.open":    { keys: "?", label: "Keyboard shortcuts", group: "General" },
+  "issue.create": { keys: "c", label: "Create issue", group: "Issues" },
+});`,
+  },
+  {
+    title: "Handle",
+    text: "Attach a handler by ID, in the component that owns the action. IDs autocomplete, and a typo is a type error.",
+    file: "issue-list.tsx",
+    code: `useShortcut("issue.create", openCreateIssue);
+
+useShortcut("issue.craete", openCreateIssue);
+// Type error: not one of your shortcut IDs`,
+  },
+  {
+    title: "Show",
+    text: "Tooltips, menus and the help sheet take the same ID and look up the label and keys themselves.",
+    file: "toolbar.tsx",
+    code: `<Toolbar>
+  <ShortcutTooltip id="issue.create">
+    <Button>New issue</Button>
+  </ShortcutTooltip>
+  <MenuItem>Create issue <ShortcutKbd id="issue.create" /></MenuItem>
+  <ShortcutHelp id="help.open" />
+</Toolbar>`,
+  },
+];
+
+const CASES = [
+  ["Russian, Greek or Hindi layout", "`mod+k` fires from the K key, even when that key types Л."],
+  ["AZERTY, QWERTZ or Dvorak", "Matches the letter printed on the key, not its US position."],
+  ["Option on a Mac", "`alt+p` still fires, even though the browser reports π."],
+  ["AltGr on Windows", "Typing `@` on a German keyboard is a character, not Ctrl + Alt."],
+  ["Typing in a field", "Nothing fires in inputs unless that shortcut sets `allowInInput`."],
+  ["Japanese, Chinese or Korean input", "Key presses during IME composition are always ignored."],
+  ["A modal over a page", "An exclusive scope stops the shortcuts of the page behind it."],
+  ["Two actions on one key", "You get a console warning in development, not a bug report."],
+  ["Keys the browser keeps", "`mod+w`, `mod+t` and `mod+n` warn before you ship them."],
+  ["Server rendering", "⌘ or Ctrl is right on the first paint, with no hydration mismatch."],
+  ["Speech input users", "Single-key shortcuts can be turned off, as WCAG 2.1.4 asks."],
+] as const;
+
+const COMPONENTS: { name: string; item: string; text: string; preview: ReactNode }[] = [
+  {
+    name: "ShortcutKbd",
+    item: "shortcut-kbd",
+    text: "The keys of a shortcut, for the visitor's platform.",
+    preview: <ShortcutKbd id="search.open" />,
+  },
+  {
+    name: "ShortcutTooltip",
+    item: "shortcut-tooltip",
+    text: "Label and keys on hover or focus. Sets aria-keyshortcuts.",
+    preview: <TooltipExample />,
+  },
+  {
+    name: "ShortcutHelp",
+    item: "shortcut-help",
+    text: "A searchable dialog with every shortcut, grouped.",
+    preview: <HelpExample />,
+  },
+  {
+    name: "ShortcutReveal",
+    item: "shortcut-reveal",
+    text: "Hold a key to label every button on the screen.",
+    preview: (
+      <span className="text-sm">
+        Hold <HoldKey />
+      </span>
+    ),
+  },
+];
+
+const CONTAINER = "mx-auto w-full max-w-6xl px-4";
+const H2 = "text-balance font-semibold text-2xl tracking-tight sm:text-3xl";
+const LEAD = "mt-3 text-pretty text-muted-foreground";
 
 export default function HomePage() {
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pt-16 pb-24 sm:px-6 sm:pt-24">
-      <section className="max-w-3xl">
-        <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
-          Define each keyboard shortcut once. Use it everywhere.
-        </h1>
-        <p className="mt-5 max-w-2xl text-pretty text-lg text-muted-foreground">
-          keycaps is a typed keyboard shortcut system for React. Handlers, key labels, tooltips and
-          the help sheet all read from one definition, so they can never disagree.
-        </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="sm:w-96">
-            <CopyCommand command="npm install @keycaps/core @keycaps/react" />
+    <main className="home">
+      <div className={`${CONTAINER} pt-14 pb-20 sm:pt-20`}>
+        <section className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-[1fr_26rem]">
+          <div>
+            <h1 className="text-balance font-semibold text-4xl tracking-tighter sm:text-6xl">
+              Define each keyboard shortcut once.
+            </h1>
+            <p className="mt-5 max-w-xl text-pretty text-lg text-muted-foreground">
+              Typed shortcuts for React. Your handlers, tooltips and help sheet read from one file,
+              so they always match.
+            </p>
           </div>
-          <div className="flex gap-2">
-            <Button asChild size="lg">
-              <Link href="/docs">Get started</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <a href={githubUrl}>GitHub</a>
-            </Button>
-          </div>
-        </div>
-        <HomeHints />
-      </section>
-
-      <section aria-labelledby="demo-title" className="mt-16">
-        <h2 id="demo-title" className="sr-only">
-          Live demo
-        </h2>
-        <Demo />
-      </section>
-
-      <section aria-labelledby="why-title" className="mt-24">
-        <h2 id="why-title" className="font-semibold text-2xl tracking-tight">
-          Shortcuts drift when they live in four places
-        </h2>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
-          Change a key in the handler and the tooltip, the menu and the help sheet still show the
-          old one. Two actions quietly share a key. Every label re-implements ⌘ versus Ctrl.
-        </p>
-        <div className="mt-8 grid gap-4 lg:grid-cols-2">
-          <Code title="Before: four copies of one key" code={BEFORE} />
-          <Code title="After: one definition" code={AFTER} />
-        </div>
-      </section>
-
-      <section aria-labelledby="features-title" className="mt-24">
-        <h2 id="features-title" className="font-semibold text-2xl tracking-tight">
-          The details are handled
-        </h2>
-        <dl className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2">
-          {FEATURES.map(([title, text]) => (
-            <div key={title} className="border-t pt-4">
-              <dt className="font-medium">{title}</dt>
-              <dd className="mt-1 text-muted-foreground text-sm">{text}</dd>
+          <div className="min-w-0 space-y-3">
+            <CopyCommand command={INSTALL} />
+            <div className="flex gap-2">
+              <Button asChild size="lg" className="flex-1">
+                <Link href="/docs">Read the docs</Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="flex-1">
+                <a href={githubUrl}>GitHub</a>
+              </Button>
             </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="demo-title" className="mt-14">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+            <h2 id="demo-title" className="font-medium">
+              Change the key. Everything follows.
+            </h2>
+            <HomeHints />
+          </div>
+          <Demo />
+        </section>
+      </div>
+
+      <Section id="problem">
+        <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[1fr_2fr]">
+          <div>
+            <h2 id="problem" className={H2}>
+              One shortcut, written in four places
+            </h2>
+            <p className={LEAD}>
+              Change the handler and the tooltip still shows the old key. So does the menu, and so
+              does the help sheet. Nothing fails, so nobody notices.
+            </p>
+          </div>
+          <div className="min-w-0 overflow-hidden rounded-xl border">
+            {COPIES.map(([file, code]) => (
+              <Code key={file} file={file} code={code} copy />
+            ))}
+          </div>
+        </div>
+      </Section>
+
+      <Section id="how">
+        <h2 id="how" className={H2}>
+          Define it, handle it, show it
+        </h2>
+        <ol className="mt-10 space-y-10">
+          {STEPS.map(({ title, text, file, code }, i) => (
+            <li key={title} className="grid gap-x-12 gap-y-4 lg:grid-cols-[1fr_2fr]">
+              <div>
+                <h3 className="font-medium">
+                  <span className="mr-3 font-mono text-muted-foreground">{i + 1}</span>
+                  {title}
+                </h3>
+                <p className="mt-2 text-pretty text-muted-foreground text-sm leading-6">{text}</p>
+              </div>
+              <div className="min-w-0">
+                <Code file={file} code={code} />
+              </div>
+            </li>
           ))}
-        </dl>
-      </section>
+        </ol>
+        <p className="mt-8 text-muted-foreground text-sm lg:ml-[calc((100%-3rem)/3+3rem)]">
+          The provider and type registration are a one-time setup.{" "}
+          <Link href="/docs/installation" className="text-foreground underline underline-offset-4">
+            See the full installation
+          </Link>
+        </p>
+      </Section>
+
+      <Section id="cases">
+        <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[1fr_2fr]">
+          <div>
+            <h2 id="cases" className={H2}>
+              The keyboard bugs you’d find in production
+            </h2>
+            <p className={LEAD}>
+              They depend on a layout, a platform or an input method you don’t use, so they reach
+              you as bug reports. keycaps handles them in the core.
+            </p>
+            <p className="mt-4 text-sm">
+              <Link href="/inspector" className="underline underline-offset-4">
+                Test your own keyboard
+              </Link>
+            </p>
+          </div>
+          <table className="w-full self-start text-left text-sm">
+            <thead className="border-b text-muted-foreground">
+              <tr>
+                <th scope="col" className="w-2/5 pr-6 pb-3 font-normal">
+                  Situation
+                </th>
+                <th scope="col" className="pb-3 font-normal">
+                  What keycaps does
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {CASES.map(([situation, result]) => (
+                <tr key={situation} className="align-top">
+                  <th scope="row" className="py-3 pr-6 font-medium">
+                    {situation}
+                  </th>
+                  <td className="py-3 text-muted-foreground">
+                    {result.split("`").map((part, i) =>
+                      i % 2 ? (
+                        <code key={part} className="font-mono text-[0.92em] text-foreground">
+                          {part}
+                        </code>
+                      ) : (
+                        part
+                      ),
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Section>
+
+      <Section id="components">
+        <h2 id="components" className={H2}>
+          Components you own
+        </h2>
+        <p className={`${LEAD} max-w-2xl`}>
+          The shadcn CLI copies them into your project. Restyle them, rewrite them, or skip them and
+          build on the hooks.
+        </p>
+        <ul className="mt-10 divide-y border-y">
+          {COMPONENTS.map(({ name, item, text, preview }) => (
+            <li
+              key={name}
+              className="grid items-center gap-x-8 gap-y-4 py-5 md:grid-cols-2 lg:grid-cols-[1fr_10rem_37rem]"
+            >
+              <div>
+                <h3 className="font-medium font-mono text-sm">{name}</h3>
+                <p className="mt-1 text-pretty text-muted-foreground text-sm">{text}</p>
+              </div>
+              <div className="flex min-h-9 items-center">{preview}</div>
+              <div className="min-w-0 md:col-span-2 lg:col-span-1">
+                <CopyCommand command={installCommands(item)} className="text-xs" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="install">
+        <div className="grid items-center gap-x-12 gap-y-6 lg:grid-cols-[1fr_26rem]">
+          <div>
+            <h2 id="install" className={H2}>
+              Under 3 KB gzipped, zero dependencies
+            </h2>
+            <p className={LEAD}>
+              That is the core. The React bindings add about 1 KB, and CI fails if either one grows
+              past its limit.
+            </p>
+          </div>
+          <div className="min-w-0">
+            <CopyCommand command={INSTALL} />
+          </div>
+        </div>
+      </Section>
     </main>
   );
 }
 
-function Code({ title, code }: { title: string; code: string }) {
+function Section({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <figure className="overflow-hidden rounded-xl border bg-card">
-      <figcaption className="border-b px-4 py-2 text-muted-foreground text-xs">{title}</figcaption>
-      <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed">
-        <code>{code}</code>
-      </pre>
-    </figure>
+    <section aria-labelledby={id} className="border-t">
+      <div className={`${CONTAINER} py-16 sm:py-24`}>{children}</div>
+    </section>
+  );
+}
+
+/** Marks each hand-written copy of the key. */
+const markKeys = {
+  name: "mark-keys",
+  span(node: { properties: Record<string, unknown>; children: { type: string }[] }) {
+    const child = node.children[0];
+    if (child && "value" in child && /^"?c"?$/i.test(String(child.value).trim())) {
+      node.properties["data-key-copy"] = "";
+      node.properties.style = "--shiki-light:var(--foreground);--shiki-dark:var(--foreground)";
+    }
+  },
+};
+
+function Code({ file, code, copy }: { file: string; code: string; copy?: boolean }) {
+  return (
+    <ServerCodeBlock
+      lang="tsx"
+      code={code}
+      transformers={copy ? [markKeys] : undefined}
+      codeblock={{
+        title: file,
+        allowCopy: !copy,
+        className: copy
+          ? "rounded-none border-x-0 border-t-0 shadow-none last:border-b-0"
+          : "shadow-none",
+      }}
+    />
   );
 }

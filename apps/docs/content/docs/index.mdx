@@ -3,24 +3,37 @@ title: Introduction
 description: Define each keyboard shortcut once. Use it everywhere.
 ---
 
-keycaps is a typed keyboard shortcut system for React. You write every shortcut in one file. The handlers, the key labels, the tooltips, the help sheet and your command palette all read from that one definition.
+Keycaps is a typed keyboard shortcut system for React. You write every shortcut in one file. Your handlers, key labels, tooltips, help sheet and command palette all read from it, so they always match.
 
 ## The problem
 
 In an app with many shortcuts, each key is written by hand in several places:
 
 ```tsx
-useHotkeys("c", () => openCreateIssue());                          // the handler
-<Tooltip content={<>Create issue <kbd>C</kbd></>}>…</Tooltip>       // the tooltip
-<MenuItem>Create issue <kbd>C</kbd></MenuItem>                     // the menu
-const help = [{ label: "Create issue", keys: ["C"] } /* …80 more */]; // the help sheet
+// The handler
+useHotkeys("c", () => openCreateIssue());
+
+// The help sheet
+const help = [{ label: "Create issue", keys: ["C"] }, /* …80 more */];
+
+// The tooltip and the menu
+return (
+  <>
+    <Tooltip content={<>Create issue <kbd>C</kbd></>}>…</Tooltip>
+    <MenuItem>Create issue <kbd>C</kbd></MenuItem>
+  </>
+);
 ```
 
-So a changed key does not change the tooltip, the menu or the help sheet. Two actions can share a key and nobody notices. Every label has to show `⌘` on Mac and `Ctrl` on Windows again.
+Change the key in the handler, and the tooltip, the menu and the help sheet still show the old one. Two actions can share a key and nobody notices. And every label has to work out `⌘` or `Ctrl` for itself.
 
 ## The solution
 
-```ts title="shortcuts.ts"
+Define each shortcut once:
+
+```ts title="lib/shortcuts.ts"
+import { defineShortcuts } from "@keycaps/core";
+
 export const shortcuts = defineShortcuts({
   "palette.open": { keys: "mod+k", label: "Open command menu", group: "General", allowInInput: true },
   "issue.create": { keys: "c", label: "Create issue", group: "Issues" },
@@ -29,16 +42,20 @@ export const shortcuts = defineShortcuts({
 });
 ```
 
+Then use its ID everywhere else:
+
 ```tsx title="Anywhere in your app"
 useShortcut("issue.create", () => openCreateIssue());
 
-<ShortcutTooltip id="issue.create">
-  <Button>New issue</Button>
-</ShortcutTooltip>
-
-<MenuItem>Create issue <ShortcutKbd id="issue.create" /></MenuItem>
-
-<ShortcutHelp id="help.open" />
+return (
+  <>
+    <ShortcutTooltip id="issue.create">
+      <Button>New issue</Button>
+    </ShortcutTooltip>
+    <MenuItem>Create issue <ShortcutKbd id="issue.create" /></MenuItem>
+    <ShortcutHelp id="help.open" />
+  </>
+);
 ```
 
 Every ID autocompletes, and a typo is a type error.
@@ -48,10 +65,12 @@ Every ID autocompletes, and a typo is a type error.
 | Package | What it does |
 | --- | --- |
 | `@keycaps/core` | The engine: parsing, layout-aware matching, scopes, sequences, conflict checks, formatting. Zero dependencies, under 3 KB gzipped. |
-| `@keycaps/react` | `ShortcutProvider`, `useShortcut`, `useScope`, `useShortcuts`, `PlatformScript`. |
+| `@keycaps/react` | The provider, `PlatformScript`, and hooks for handlers, scopes and reading your shortcuts. About 1 KB gzipped, plus the core. |
 | Components | `ShortcutKbd`, `ShortcutTooltip`, `ShortcutHelp` and `ShortcutReveal`, added with the shadcn CLI. You own their code and styles. |
 
 <Cards>
-  <Card title="Installation" href="/docs/installation" />
-  <Card title="Key inspector" href="/inspector" description="See how keycaps reads any key press." />
+  <Card title="Installation" href="/docs/installation" description="Set up Keycaps in a Next.js or Vite app." />
+  <Card title="Defining shortcuts" href="/docs/shortcuts" description="Every option, and how to write keys." />
+  <Card title="Components" href="/docs/components" description="Key labels, tooltips, the help sheet and the reveal overlay." />
+  <Card title="Key inspector" href="/inspector" description="See how Keycaps reads any key press." />
 </Cards>

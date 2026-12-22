@@ -1,6 +1,6 @@
 import { createGetUrl } from "fumadocs-core/source";
 
-export const appName = "keycaps";
+export const appName = "Keycaps";
 export const docsRoute = "/docs";
 export const docsImageRoute = "/og/docs";
 
@@ -23,6 +23,15 @@ export const siteUrl = (
 
 /** Where `npx shadcn add` downloads the components. Served from public/r. */
 export const registryUrl = `${siteUrl}/r`;
+
+const REGISTRY_ITEMS = ["shortcut-kbd", "shortcut-tooltip", "shortcut-help", "shortcut-reveal"];
+
+/** The install command for one component, or for all of them. */
+export function installCommands(item?: string) {
+  return (item ? [item] : REGISTRY_ITEMS)
+    .map((name) => `npx shadcn@latest add ${registryUrl}/${name}.json`)
+    .join("\n");
+}
 
 const getImageUrl = createGetUrl(docsImageRoute);
 

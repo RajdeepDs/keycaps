@@ -1,5 +1,13 @@
 # @keycaps/react
 
+## 0.1.2
+
+### Patch Changes
+
+- [`0064984`](https://github.com/RajdeepDs/keycaps/commit/00649842447a44a36f0b01a2a5bd7ca37c90eed4) Thanks [@RajdeepDs](https://github.com/RajdeepDs)! - Point the homepage and documentation links at the documentation site, https://keycaps-seven.vercel.app.
+- Updated dependencies [[`0064984`](https://github.com/RajdeepDs/keycaps/commit/00649842447a44a36f0b01a2a5bd7ca37c90eed4)]:
+  - @keycaps/core@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes

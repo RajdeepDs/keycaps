@@ -3,7 +3,7 @@
 import { usePendingShortcuts, useShortcuts } from "@keycaps/react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ShortcutKeys } from "@/components/ui/shortcut-kbd";
+import { ShortcutKeys } from "@/components/ui/shortcut-keys";
 
 /**
  * Pause after the first key of a sequence to see which keys can come next.

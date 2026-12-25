@@ -2,6 +2,7 @@
 
 import { ariaKeyShortcuts } from "@keycaps/core";
 import { type ShortcutId, usePlatform, useShortcutDef } from "@keycaps/react";
+import { Slot } from "radix-ui";
 import type { ComponentProps, ReactNode } from "react";
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -33,7 +34,8 @@ export function ShortcutTooltip({
         data-shortcut={id}
         aria-keyshortcuts={(platform && ariaKeyShortcuts(def.keys, platform)) || undefined}
       >
-        {children}
+        {/* The shadcn CLI needs an element here to adapt the trigger to Base UI. */}
+        <Slot.Root>{children}</Slot.Root>
       </TooltipTrigger>
       <TooltipContent side={side} align={align}>
         {label ?? def.label}

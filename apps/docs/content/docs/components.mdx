@@ -28,7 +28,7 @@ Both versions are in the HTML, and CSS keyed on `data-platform` shows one. So se
 | `id` | `ShortcutId` | The shortcut |
 | `className` | `string` | Added to the element around the keys |
 
-It renders nothing if the user removed the keys. The same file exports `ShortcutKeys`, which takes `keys="mod+k"` instead of an `id`.
+It renders nothing if the user removed the keys. To show keys that are not a shortcut, use `ShortcutKeys` from `shortcut-keys.tsx`, which comes with it: `<ShortcutKeys keys="mod+k" />`.
 
 ## `ShortcutTooltip`
 
@@ -52,6 +52,8 @@ A tooltip with the shortcut's label and keys. It also sets `aria-keyshortcuts` o
 | `children` | `ReactNode` | One element that can hold a ref, such as a button |
 | `label` | `ReactNode` | Defaults to the shortcut's label |
 | `side`, `align` | `TooltipContent` props | Where the tooltip opens |
+
+It needs the shadcn `TooltipProvider` around your app. See [Installation](/docs/installation#4-add-the-provider).
 
 ## `ShortcutHelp`
 

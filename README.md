@@ -107,7 +107,7 @@ npx shadcn@latest add https://keycaps-seven.vercel.app/r/shortcut-settings.json
 npx shadcn@latest add https://keycaps-seven.vercel.app/r/shortcut-next.json
 ```
 
-The components are built on the Radix version of shadcn/ui.
+They work with both the Radix and the Base UI version of shadcn/ui.
 
 ## Quick start
 
@@ -143,6 +143,7 @@ declare module "@keycaps/react" {
 
 ```tsx
 import { PlatformScript, ShortcutProvider } from "@keycaps/react";
+import { TooltipProvider } from "@/components/ui/tooltip"; // From shadcn/ui. ShortcutTooltip needs it.
 import { shortcuts } from "@/lib/shortcuts";
 
 export default function RootLayout({ children }) {
@@ -152,7 +153,9 @@ export default function RootLayout({ children }) {
         <PlatformScript /> {/* Sets data-platform on <html> before paint. Prevents flicker. */}
       </head>
       <body>
-        <ShortcutProvider shortcuts={shortcuts}>{children}</ShortcutProvider>
+        <ShortcutProvider shortcuts={shortcuts}>
+          <TooltipProvider>{children}</TooltipProvider>
+        </ShortcutProvider>
       </body>
     </html>
   );

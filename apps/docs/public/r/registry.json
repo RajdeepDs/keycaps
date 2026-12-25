@@ -10,16 +10,20 @@
       "description": "Shows the keys of a shortcut for the user's platform, without a hydration flicker.",
       "dependencies": ["@keycaps/core", "@keycaps/react"],
       "registryDependencies": ["kbd"],
-      "files": [{ "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" }]
+      "files": [
+        { "path": "components/ui/shortcut-keys.tsx", "type": "registry:ui" },
+        { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" }
+      ]
     },
     {
       "name": "shortcut-tooltip",
       "type": "registry:ui",
       "title": "Shortcut Tooltip",
       "description": "A tooltip with a shortcut's label and keys. Sets aria-keyshortcuts.",
-      "dependencies": ["@keycaps/core", "@keycaps/react"],
+      "dependencies": ["@keycaps/core", "@keycaps/react", "radix-ui"],
       "registryDependencies": ["kbd", "tooltip"],
       "files": [
+        { "path": "components/ui/shortcut-keys.tsx", "type": "registry:ui" },
         { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
         { "path": "components/ui/shortcut-tooltip.tsx", "type": "registry:ui" }
       ]
@@ -32,6 +36,7 @@
       "dependencies": ["@keycaps/core", "@keycaps/react"],
       "registryDependencies": ["kbd", "dialog", "input"],
       "files": [
+        { "path": "components/ui/shortcut-keys.tsx", "type": "registry:ui" },
         { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
         { "path": "components/ui/shortcut-help.tsx", "type": "registry:ui" }
       ]
@@ -44,6 +49,7 @@
       "dependencies": ["@keycaps/core", "@keycaps/react"],
       "registryDependencies": ["kbd"],
       "files": [
+        { "path": "components/ui/shortcut-keys.tsx", "type": "registry:ui" },
         { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
         { "path": "components/ui/shortcut-reveal.tsx", "type": "registry:ui" }
       ]
@@ -56,6 +62,7 @@
       "dependencies": ["@keycaps/core", "@keycaps/react"],
       "registryDependencies": ["kbd", "dialog", "command"],
       "files": [
+        { "path": "components/ui/shortcut-keys.tsx", "type": "registry:ui" },
         { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
         { "path": "components/ui/shortcut-command.tsx", "type": "registry:ui" }
       ]
@@ -68,7 +75,7 @@
       "dependencies": ["@keycaps/core", "@keycaps/react"],
       "registryDependencies": ["kbd", "button"],
       "files": [
-        { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
+        { "path": "components/ui/shortcut-keys.tsx", "type": "registry:ui" },
         { "path": "components/ui/shortcut-settings.tsx", "type": "registry:ui" }
       ]
     },
@@ -80,7 +87,7 @@
       "dependencies": ["@keycaps/core", "@keycaps/react"],
       "registryDependencies": ["kbd"],
       "files": [
-        { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
+        { "path": "components/ui/shortcut-keys.tsx", "type": "registry:ui" },
         { "path": "components/ui/shortcut-next.tsx", "type": "registry:ui" }
       ]
     }

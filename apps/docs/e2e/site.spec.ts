@@ -333,7 +333,7 @@ test("the registry serves installable components", async ({ request }) => {
     const response = await request.get(`/r/${name}.json`);
     expect(response.ok()).toBe(true);
     const item = await response.json();
-    expect(item.dependencies).toEqual(["@keycaps/core", "@keycaps/react"]);
+    expect(item.dependencies).toEqual(expect.arrayContaining(["@keycaps/core", "@keycaps/react"]));
     expect(item.files.at(-1).content).toContain("export function");
   }
 });

@@ -10,7 +10,7 @@ import {
 import { RotateCcw } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ShortcutKeys } from "@/components/ui/shortcut-kbd";
+import { ShortcutKeys } from "@/components/ui/shortcut-keys";
 import { cn } from "@/lib/utils";
 
 /**

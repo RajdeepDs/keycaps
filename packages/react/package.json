@@ -1,6 +1,6 @@
 {
   "name": "@keycaps/react",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Keyboard shortcuts for React with the UI included: command menu, help sheet, tooltips and remapping, added with the shadcn CLI.",
   "license": "MIT",
   "type": "module",
@@ -22,7 +22,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p test-d"
   },
   "dependencies": {
-    "@keycaps/core": "^0.1.2"
+    "@keycaps/core": "^0.2.0"
   },
   "peerDependencies": {
     "react": ">=18"

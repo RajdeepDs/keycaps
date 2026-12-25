@@ -1,6 +1,6 @@
 {
   "name": "@keycaps/core",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Typed keyboard shortcut engine. Layout-aware matching, scopes, sequences. Zero dependencies.",
   "license": "MIT",
   "type": "module",

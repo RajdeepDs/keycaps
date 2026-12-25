@@ -94,6 +94,16 @@ const MODIFIER_KEYS = /^(Shift|Control|Alt|AltGraph|Meta|CapsLock|Fn)$/;
 
 const NAMED_KEY = /^[A-Z][A-Za-z0-9]+$/;
 const PHYSICAL = /^(?:Key([A-Z])|Digit([0-9]))$/;
+/** Punctuation keys by position on a US keyboard, for layouts that type letters there. */
+const PUNCTUATION: Record<string, string> = {
+  BracketLeft: "[",
+  BracketRight: "]",
+  Semicolon: ";",
+  Quote: "'",
+  Backquote: "`",
+  Comma: ",",
+  Period: ".",
+};
 
 /**
  * The key name keycaps matches on, or `null` for a press of a modifier alone.
@@ -101,17 +111,32 @@ const PHYSICAL = /^(?:Key([A-Z])|Digit([0-9]))$/;
  * 1. `event.key` when it is ASCII, so AZERTY, QWERTZ and Dvorak match by the
  *    printed letter, not the position.
  * 2. Otherwise (Russian, Hindi, Mac Option characters like `π`, dead keys),
- *    the letter or digit from `event.code`.
+ *    the letter or digit from `event.code`. Non-Latin layouts also type letters on
+ *    some punctuation keys, so `х` on a Russian keyboard is `[`.
+ * 3. AZERTY types `&` on the 1 key. With Ctrl, Alt or Command held, that key is `1`.
  */
 export function eventKey(event: KeyEventLike): string | null {
   const key = event.key;
   // Chrome sends keydown without `key` when it autofills a field.
   if (!key || MODIFIER_KEYS.test(key)) return null;
   if (key === " ") return "space";
-  if (key.length === 1 && key.charCodeAt(0) < 128) return key.toLowerCase();
-  if (NAMED_KEY.test(key) && key !== "Dead" && key !== "Unidentified") return key.toLowerCase();
   const physical = PHYSICAL.exec(event.code);
-  return physical ? (physical[1] ?? physical[2] ?? "").toLowerCase() : key.toLowerCase();
+  if (key.length === 1 && key.charCodeAt(0) < 128) {
+    // "-", "+" and "=" stay as they are, so the browser's zoom keys keep working.
+    const digit =
+      physical?.[2] &&
+      eventMods(event) & (CTRL | ALT | META) &&
+      !event.shiftKey &&
+      !/[-+=a-z0-9]/i.test(key);
+    return digit ? (physical[2] as string) : key.toLowerCase();
+  }
+  const noCharacter = key === "Dead" || key === "Unidentified";
+  if (NAMED_KEY.test(key) && !noCharacter) return key.toLowerCase();
+  if (physical) return (physical[1] ?? physical[2] ?? "").toLowerCase();
+  if (noCharacter) return null;
+  // From Greek onwards. Latin letters such as "ö" keep their own name.
+  const punctuation = !event.shiftKey && key.charCodeAt(0) >= 0x370 && PUNCTUATION[event.code];
+  return punctuation || key.toLowerCase();
 }
 
 /** Digits and punctuation. Their Shift state depends on the layout. */
@@ -193,10 +218,10 @@ function keyName(key: string): Names {
   return [name, name, name, name];
 }
 
-function first(keys: string | readonly string[]): string {
+/** The combos of the first binding. Empty when the user removed the keys. */
+function first(keys: string | readonly string[], platform: Platform): Sequence {
   const binding = typeof keys === "string" ? keys : keys[0];
-  if (!binding) throw new Error("keycaps: a shortcut needs at least one binding");
-  return binding;
+  return binding === undefined ? [] : resolve(parseBinding(binding), platform);
 }
 
 type Field = "display" | "spoken" | "aria";
@@ -217,16 +242,15 @@ function comboTokens(combo: Combo, field: Field, platform: Platform): string[] {
 /**
  * The display keys of the first binding, one array per step.
  * `"mod+k"` → `[["⌘", "K"]]` on Mac, `[["Ctrl", "K"]]` elsewhere. `"g i"` → `[["G"], ["I"]]`.
+ * `[]` when there is no binding.
  */
 export function formatKeys(keys: string | readonly string[], platform: Platform): string[][] {
-  return resolve(parseBinding(first(keys)), platform).map((c) =>
-    comboTokens(c, "display", platform),
-  );
+  return first(keys, platform).map((c) => comboTokens(c, "display", platform));
 }
 
 /** A spoken label for screen readers, e.g. `"Command K"` or `"G then I"`. */
 export function describeKeys(keys: string | readonly string[], platform: Platform): string {
-  return resolve(parseBinding(first(keys)), platform)
+  return first(keys, platform)
     .map((c) => comboTokens(c, "spoken", platform).join(" "))
     .join(" then ");
 }

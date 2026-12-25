@@ -24,3 +24,15 @@ export interface ShortcutDef {
 export type Shortcuts = Readonly<Record<string, ShortcutDef>>;
 
 export type ShortcutHandler = (event: KeyboardEvent) => void;
+
+/** Keys the user chose, by shortcut ID. `null` removes the keys. IDs left out keep their default. */
+export type CustomKeys<Id extends string = string> = {
+  readonly [K in Id]?: string | readonly string[] | null;
+};
+
+/** A shortcut that the sequence in progress can still become. */
+export interface PendingShortcut {
+  id: string;
+  /** The keys left to press, such as `"i"` after `g` of `"g i"`. */
+  keys: string;
+}

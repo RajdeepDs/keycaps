@@ -1,6 +1,7 @@
 import type { ShortcutDef } from "./types.js";
 
-export { createKeycaps, type Keycaps, type KeycapsOptions } from "./engine.js";
+export { applyCustomKeys, conflictsWith } from "./custom.js";
+export { createKeycaps, findConflicts, type Keycaps, type KeycapsOptions } from "./engine.js";
 export {
   ariaKeyShortcuts,
   bindingFromEvent,
@@ -10,7 +11,14 @@ export {
   type KeyEventLike,
 } from "./keys.js";
 export { detectPlatform, PLATFORM_SCRIPT } from "./platform.js";
-export type { Platform, ShortcutDef, ShortcutHandler, Shortcuts } from "./types.js";
+export type {
+  CustomKeys,
+  PendingShortcut,
+  Platform,
+  ShortcutDef,
+  ShortcutHandler,
+  Shortcuts,
+} from "./types.js";
 
 /**
  * Creates the typed shortcut registry. Each key of the object is a shortcut ID.

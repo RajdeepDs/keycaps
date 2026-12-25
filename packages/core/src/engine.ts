@@ -3,6 +3,7 @@ import {
   type Combo,
   CTRL,
   eventKey,
+  eventMods,
   isSymbol,
   META,
   matchesCombo,
@@ -13,7 +14,13 @@ import {
   signature,
 } from "./keys.js";
 import { detectPlatform } from "./platform.js";
-import type { Platform, ShortcutDef, ShortcutHandler, Shortcuts } from "./types.js";
+import type {
+  PendingShortcut,
+  Platform,
+  ShortcutDef,
+  ShortcutHandler,
+  Shortcuts,
+} from "./types.js";
 
 // Bundlers replace this. Lets development-only checks drop out of production builds.
 declare const process: { env: { NODE_ENV?: string } };
@@ -37,12 +44,23 @@ export interface Keycaps {
   attach(target?: Pick<EventTarget, "addEventListener" | "removeEventListener">): () => void;
   /** Runs one `keydown` event through the matcher. Returns `true` if a handler ran. */
   handle(event: KeyboardEvent): boolean;
+  /** Runs the handler of a shortcut without a key press. Returns `true` if one ran. */
+  trigger(id: string): boolean;
+  /** Replaces the definitions, for example with keys the user chose. Handlers and scopes stay. */
+  setShortcuts(shortcuts: Shortcuts): void;
+  /** IDs that have a handler and an active scope. The same array until something changes. */
+  available(): readonly string[];
+  /** What the sequence in progress can still become. The same array until something changes. */
+  pending(): readonly PendingShortcut[];
+  /** Calls `listener` when `available()` or `pending()` may have changed. Returns a remove function. */
+  subscribe(listener: () => void): () => void;
   setOptions(options: Pick<KeycapsOptions, "sequenceTimeout" | "singleKeyShortcuts">): void;
 }
 
 interface Binding {
   id: string;
   def: ShortcutDef;
+  raw: string;
   scope: string;
   sequence: Sequence;
   /** Starts with a key that types a character and has no Ctrl, Alt or Meta. */
@@ -76,15 +94,21 @@ function isEditable(target: unknown): boolean {
   return el.tagName === "INPUT" && !NON_TEXT_INPUTS.has((el as HTMLInputElement).type);
 }
 
-function bindingsOf(def: ShortcutDef): readonly string[] {
+/** Whether the focused control does something itself with this key, such as Enter on a link. */
+function controlUses(target: unknown, key: string): boolean {
+  const selector = /^(enter|space)$/.test(key)
+    ? "a[href],button,summary,input"
+    : /^(arrow|page|home$|end$)/.test(key) && "input[type=range],input[type=radio]";
+  return !!selector && !!(target as Element | null)?.matches?.(selector);
+}
+
+export function bindingsOf(def: Pick<ShortcutDef, "keys">): readonly string[] {
   return typeof def.keys === "string" ? [def.keys] : def.keys;
 }
 
-export function createKeycaps(shortcuts: Shortcuts, options: KeycapsOptions = {}): Keycaps {
-  const platform = options.platform ?? detectPlatform();
-  let sequenceTimeout = options.sequenceTimeout ?? 1000;
-  let singleKeyShortcuts = options.singleKeyShortcuts ?? true;
+const NONE: readonly PendingShortcut[] = [];
 
+function parseShortcuts(shortcuts: Shortcuts, platform: Platform): Binding[] {
   const bindings: Binding[] = [];
   for (const [id, def] of Object.entries(shortcuts)) {
     const seen = new Set<string>();
@@ -98,12 +122,22 @@ export function createKeycaps(shortcuts: Shortcuts, options: KeycapsOptions = {}
       bindings.push({
         id,
         def,
+        raw,
         scope: def.scope ?? "global",
         sequence,
-        characterKey: head.key.length === 1 && !(head.mods & (CTRL | ALT | META)),
+        characterKey:
+          (head.key.length === 1 || head.key === "space") && !(head.mods & (CTRL | ALT | META)),
       });
     }
   }
+  return bindings;
+}
+
+export function createKeycaps(shortcuts: Shortcuts, options: KeycapsOptions = {}): Keycaps {
+  const platform = options.platform ?? detectPlatform();
+  let sequenceTimeout = options.sequenceTimeout ?? 1000;
+  let singleKeyShortcuts = options.singleKeyShortcuts ?? true;
+  let bindings = parseShortcuts(shortcuts, platform);
 
   if (process.env.NODE_ENV !== "production") {
     for (const message of findConflicts(shortcuts)) warnOnce(message);
@@ -114,6 +148,34 @@ export function createKeycaps(shortcuts: Shortcuts, options: KeycapsOptions = {}
   let tick = 0;
   let tickOpen = false;
   let pending: { bindings: Binding[]; step: number; at: number } | null = null;
+  let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+  let pendingList = NONE;
+  let availableList: readonly string[] | null = null;
+  const listeners = new Set<() => void>();
+
+  function notify() {
+    for (const listener of listeners) listener();
+  }
+
+  /** Handlers, scopes or definitions changed. */
+  function changed() {
+    availableList = null;
+    notify();
+  }
+
+  function setPending(next: typeof pending) {
+    clearTimeout(pendingTimer);
+    if (next) pendingTimer = setTimeout(() => setPending(null), sequenceTimeout);
+    if (next === pending) return;
+    pending = next;
+    pendingList = next
+      ? next.bindings.map((b) => ({
+          id: b.id,
+          keys: b.raw.trim().split(/\s+/).slice(next.step).join(" "),
+        }))
+      : NONE;
+    notify();
+  }
 
   /** Scope names from highest to lowest priority. */
   function activeScopes(): string[] {
@@ -132,10 +194,14 @@ export function createKeycaps(shortcuts: Shortcuts, options: KeycapsOptions = {}
     const key = eventKey(event);
     if (key === null) return false; // A modifier alone. Keep any pending sequence.
 
-    if (pending && event.timeStamp - pending.at > sequenceTimeout) pending = null;
-    const step = pending?.step ?? 0;
+    if (pending && event.timeStamp - pending.at > sequenceTimeout) setPending(null);
     const target = event.composedPath?.()[0] ?? event.target;
     const typing = isEditable(target);
+    if (!typing && !(eventMods(event) & (CTRL | ALT | META)) && controlUses(target, key)) {
+      setPending(null);
+      return false;
+    }
+    const step = pending?.step ?? 0;
     const pool =
       pending?.bindings ??
       bindings.filter((b) => handlers.has(b.id) && (singleKeyShortcuts || !b.characterKey));
@@ -154,7 +220,7 @@ export function createKeycaps(shortcuts: Shortcuts, options: KeycapsOptions = {}
       );
       const done = hits.find((b) => b.sequence.length === step + 1);
       if (done && continuing.length === 0) {
-        pending = null;
+        setPending(null);
         const list = handlers.get(done.id);
         const handler = list?.[list.length - 1];
         if (!handler) return false;
@@ -167,13 +233,13 @@ export function createKeycaps(shortcuts: Shortcuts, options: KeycapsOptions = {}
     }
 
     if (continuing.length > 0) {
-      pending = { bindings: continuing, step: step + 1, at: event.timeStamp };
+      setPending({ bindings: continuing, step: step + 1, at: event.timeStamp });
       return false;
     }
 
     if (pending) {
       // The sequence broke. Treat this key as a fresh press.
-      pending = null;
+      setPending(null);
       return handle(event);
     }
     return false;
@@ -182,15 +248,44 @@ export function createKeycaps(shortcuts: Shortcuts, options: KeycapsOptions = {}
   return {
     platform,
     handle,
+    trigger(id) {
+      const handler = handlers.get(id)?.at(-1);
+      handler?.(new KeyboardEvent("keydown"));
+      return !!handler;
+    },
+    setShortcuts(next) {
+      bindings = parseShortcuts(next, platform);
+      shortcuts = next;
+      setPending(null);
+      changed();
+    },
+    available() {
+      if (!availableList) {
+        const active = activeScopes();
+        availableList = Object.entries(shortcuts)
+          .filter(([id, def]) => handlers.has(id) && active.includes(def.scope ?? "global"))
+          .map(([id]) => id);
+      }
+      return availableList;
+    },
+    pending: () => pendingList,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     on(id, handler) {
       if (!(id in shortcuts)) throw new Error(`keycaps: unknown shortcut "${id}"`);
       const list = handlers.get(id) ?? [];
       list.push(handler);
       handlers.set(id, list);
+      changed();
       return () => {
         const i = list.indexOf(handler);
         if (i >= 0) list.splice(i, 1);
         if (list.length === 0 && handlers.get(id) === list) handlers.delete(id);
+        changed();
       };
     },
     pushScope(name, { exclusive = false } = {}) {
@@ -208,11 +303,13 @@ export function createKeycaps(shortcuts: Shortcuts, options: KeycapsOptions = {}
       let i = scopes.length;
       while (i > 0 && (scopes[i - 1] as ScopeEntry).tick === tick) i--;
       scopes.splice(i, 0, entry);
-      pending = null;
+      setPending(null);
+      changed();
       return () => {
         const j = scopes.indexOf(entry);
         if (j >= 0) scopes.splice(j, 1);
-        pending = null;
+        setPending(null);
+        changed();
       };
     },
     attach(target = window) {
@@ -231,7 +328,14 @@ export function createKeycaps(shortcuts: Shortcuts, options: KeycapsOptions = {}
 
 const RESERVED = new Set(["w", "t", "n"]);
 
-/** Problems in a shortcut map, checked for both Mac and other platforms. Used in development. */
+/** One character, or a `KeyboardEvent.key` name in lowercase. */
+const KNOWN_KEY =
+  /^(.|space|enter|tab|escape|backspace|delete|insert|home|end|page(up|down)|arrow(up|down|left|right)|f\d\d?|contextmenu|help|pause|printscreen|scrolllock|numlock|clear|undo|redo|cut|copy|paste|find|print|save|open|close|zoom(in|out)|(media|audio|browser|launch)\w+)$/u;
+
+/**
+ * Problems in a shortcut map, checked for both Mac and other platforms. Runs in development.
+ * Call it in a test to fail your build on a conflict.
+ */
 export function findConflicts(shortcuts: Shortcuts): string[] {
   const messages = new Set<string>();
   for (const platform of ["mac", "other"] as const) {
@@ -255,6 +359,11 @@ export function findConflicts(shortcuts: Shortcuts): string[] {
         all.push({ id, raw, scope, sig });
 
         for (const combo of sequence) {
+          if (!KNOWN_KEY.test(combo.key)) {
+            messages.add(
+              `keycaps: "${id}" uses "${raw}", but "${combo.key}" is not a known key name. Check the spelling.`,
+            );
+          }
           if (combo.mods & SHIFT && isSymbol(combo.key)) {
             messages.add(
               `keycaps: "${id}" uses "${raw}". Shift with a digit or symbol depends on the keyboard layout. Write the symbol itself, for example "?" instead of "shift+/".`,

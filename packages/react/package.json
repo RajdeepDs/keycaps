@@ -1,7 +1,7 @@
 {
   "name": "@keycaps/react",
   "version": "0.1.2",
-  "description": "React bindings for keycaps: define each keyboard shortcut once, use it everywhere.",
+  "description": "Keyboard shortcuts for React with the UI included: command menu, help sheet, tooltips and remapping, added with the shadcn CLI.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,

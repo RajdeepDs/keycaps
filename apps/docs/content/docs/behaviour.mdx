@@ -24,6 +24,7 @@ description: Scopes, sequences, inputs, keyboard layouts and server rendering.
 ## Inputs and IME
 
 - Shortcuts do not fire in text inputs, `textarea`, `select` or `contenteditable` elements, unless `allowInInput: true`. Checkboxes, radio buttons, buttons and range inputs do not count as text inputs.
+- Focused controls keep the keys they need. Enter and Space without Ctrl, Alt or Command go to a focused button, link, `summary` or `input`. Arrow keys, Home, End and Page keys go to a focused radio button or range input.
 - Elements inside an open shadow root are checked too.
 - Keys pressed during IME composition (Japanese, Chinese, Korean input) are always ignored.
 - Moving focus into an input cancels a sequence in progress.
@@ -40,7 +41,9 @@ Keycaps matches what the user sees on their keyboard, not where the key is.
 1. The matcher compares `event.key` when it is a plain ASCII character. A French user presses the key labelled A for `a`, even though it sits where Q is on a US keyboard.
 2. If `event.key` is not ASCII (Russian, Hindi, Greek), the matcher uses the letter or digit from `event.code`. On a Russian keyboard, the K key types `л`, and `Ctrl` with that key still matches `mod+k`.
 3. On Mac, Option changes letters into symbols (Option + P is `π`) or dead keys (Option + N). The matcher uses `event.code` for these too, so `alt+p` and `alt+n` work.
-4. On Windows, AltGr is reported as Ctrl + Alt. A character typed with AltGr, such as `@` on a German keyboard, counts as a plain character.
+4. Non-Latin layouts type letters on some punctuation keys. On a Russian keyboard `х` is on the `[` key, so `Ctrl` with that key matches `mod+[`. Latin letters such as the German `ö` keep their own name.
+5. A French keyboard types `&` on the 1 key. With Ctrl, Alt or Command held, that key matches `1`. `-`, `+` and `=` stay as typed, so browser zoom keeps working.
+6. On Windows, AltGr is reported as Ctrl + Alt. A character typed with AltGr, such as `@` on a German keyboard, counts as a plain character.
 
 The [key inspector](/inspector) shows how Keycaps reads any key press. If a layout behaves unexpectedly, record a fixture there and open an issue.
 
@@ -55,6 +58,7 @@ In development, Keycaps warns in the console when:
 - Two shortcuts use the same keys in the same scope, on Mac or on Windows and Linux.
 - A single key is also the start of a sequence in the same scope.
 - A shortcut uses `shift` with a digit or symbol.
+- A shortcut uses a key name that Keycaps does not know, such as `mod+entr`.
 - A shortcut uses a key the browser keeps for itself, such as `mod+w`, `mod+t` or `mod+n`, with or without Shift.
 
-The checks are removed from production builds.
+The checks are removed from production builds. To fail your build on a conflict, call [`findConflicts`](/docs/core#checking-for-conflicts-in-a-test) in a test.

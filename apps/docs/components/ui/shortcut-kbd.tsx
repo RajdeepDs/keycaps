@@ -45,13 +45,24 @@ function Keys({
   );
 }
 
-/** The keys of a shortcut: `⌘ K` on Mac, `Ctrl K` on Windows and Linux. */
-export function ShortcutKbd({ id, className }: { id: ShortcutId; className?: string }) {
-  const { keys } = useShortcutDef(id);
+/** Any keys, such as `"mod+k"`: `⌘ K` on Mac, `Ctrl K` on Windows and Linux. */
+export function ShortcutKeys({
+  keys,
+  className,
+}: {
+  keys: string | readonly string[];
+  className?: string;
+}) {
+  if (keys.length === 0) return null;
   return (
     <>
       <Keys keys={keys} platform="mac" className={className} />
       <Keys keys={keys} platform="other" className={className} />
     </>
   );
+}
+
+/** The keys of a shortcut. Renders nothing if the user removed them. */
+export function ShortcutKbd({ id, className }: { id: ShortcutId; className?: string }) {
+  return <ShortcutKeys keys={useShortcutDef(id).keys} className={className} />;
 }

@@ -1,6 +1,11 @@
 import { describe, expect, mock, spyOn, test } from "bun:test";
-import { findConflicts } from "../src/engine.js";
-import { createKeycaps, defineShortcuts } from "../src/index.js";
+import {
+  applyCustomKeys,
+  conflictsWith,
+  createKeycaps,
+  defineShortcuts,
+  findConflicts,
+} from "../src/index.js";
 import { keyEvent, type Press } from "./helpers.js";
 
 const shortcuts = defineShortcuts({
@@ -115,6 +120,134 @@ describe("inputs, IME and repeat", () => {
     engine.on("list.next", () => {});
     expect(press({ key: "c", repeat: true }).fired).toBe(false);
     expect(press({ key: "j", repeat: true }).fired).toBe(true);
+  });
+});
+
+describe("focused controls keep their own keys", () => {
+  const local = defineShortcuts({
+    play: { keys: "space", label: "Play" },
+    open: { keys: "enter", label: "Open", allowInInput: true },
+    send: { keys: "mod+enter", label: "Send" },
+    down: { keys: "arrowdown", label: "Down" },
+    create: { keys: "c", label: "Create" },
+  });
+  const press = (html: string, p: Press) => {
+    const engine = createKeycaps(local, { platform: "other" });
+    for (const id of Object.keys(local)) engine.on(id, () => {});
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    return engine.handle(keyEvent({ ...p, target: box.firstElementChild }));
+  };
+  const space = { key: " ", code: "Space" };
+
+  test.each([
+    ["<button>x</button>", space],
+    ["<button>x</button>", { key: "Enter" }],
+    ['<a href="/x">x</a>', { key: "Enter" }],
+    ["<summary>x</summary>", space],
+    ['<input type="checkbox">', space],
+    ['<input type="range">', { key: "ArrowDown" }],
+  ])("%s", (html, p) => {
+    expect(press(html, p)).toBe(false);
+  });
+
+  test.each([
+    ["<button>x</button>", { key: "c" }],
+    ["<button>x</button>", { key: "Enter", ctrl: true }],
+    ["<button>x</button>", { key: "ArrowDown" }],
+    ["<div>x</div>", space],
+    ['<input type="text">', { key: "Enter" }],
+  ])("%s still lets other shortcuts fire", (html, p) => {
+    expect(press(html, p)).toBe(true);
+  });
+});
+
+describe("trigger, available and pending", () => {
+  test("trigger runs the last handler without a key press", () => {
+    const { engine } = setup();
+    const fn = mock();
+    expect(engine.trigger("issue.create")).toBe(false);
+    engine.on("issue.create", fn);
+    expect(engine.trigger("issue.create")).toBe(true);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  test("available lists shortcuts with a handler and an active scope", () => {
+    const { engine } = setup();
+    expect(engine.available()).toEqual([]);
+    engine.on("issue.create", () => {});
+    const off = engine.on("issue.assign", () => {});
+    expect(engine.available()).toEqual(["issue.create"]);
+    const pop = engine.pushScope("issue");
+    expect(engine.available()).toEqual(["issue.create", "issue.assign"]);
+    expect(engine.available()).toBe(engine.available());
+    off();
+    pop();
+    expect(engine.available()).toEqual(["issue.create"]);
+  });
+
+  test("pending lists the keys that are left, and tells subscribers", () => {
+    const { engine, press } = setup();
+    engine.on("nav.inbox", () => {});
+    const listener = mock();
+    const unsubscribe = engine.subscribe(listener);
+    press({ key: "g" });
+    expect(engine.pending()).toEqual([{ id: "nav.inbox", keys: "i" }]);
+    press({ key: "i" });
+    expect(engine.pending()).toEqual([]);
+    expect(listener).toHaveBeenCalledTimes(2);
+    unsubscribe();
+    press({ key: "g" });
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  test("pending empties itself after the timeout", async () => {
+    const engine = createKeycaps(shortcuts, { platform: "other", sequenceTimeout: 20 });
+    engine.on("nav.inbox", () => {});
+    engine.handle(keyEvent({ key: "g" }));
+    expect(engine.pending()).toHaveLength(1);
+    await Bun.sleep(60);
+    expect(engine.pending()).toEqual([]);
+  });
+});
+
+describe("custom keys", () => {
+  test("setShortcuts changes the keys and keeps handlers and scopes", () => {
+    const { engine, press } = setup();
+    engine.on("issue.create", () => {});
+    engine.on("issue.assign", () => {});
+    engine.pushScope("issue");
+    engine.setShortcuts(applyCustomKeys(shortcuts, { "issue.create": "n", "issue.assign": "g a" }));
+    expect(press({ key: "c" }).fired).toBe(false);
+    expect(press({ key: "n" }).fired).toBe(true);
+    press({ key: "g" });
+    expect(press({ key: "a" }).fired).toBe(true);
+  });
+
+  test("null removes the keys, but trigger still works", () => {
+    const { engine, press } = setup();
+    engine.on("issue.create", () => {});
+    engine.setShortcuts(applyCustomKeys(shortcuts, { "issue.create": null }));
+    expect(press({ key: "c" }).fired).toBe(false);
+    expect(engine.trigger("issue.create")).toBe(true);
+  });
+
+  test("ignores saved keys that are unknown or damaged", () => {
+    const saved = JSON.parse(
+      '{"issue.create":"mdo+k","nav.inbox":5,"help.open":[1],"list.next":"","gone":"x","toString":"x"}',
+    );
+    expect(applyCustomKeys(shortcuts, saved)).toEqual(shortcuts);
+  });
+
+  test("conflictsWith finds equal keys and sequence starts where scopes overlap", () => {
+    const find = (id: string, keys: string) => conflictsWith(shortcuts, id, keys, "other");
+    expect(find("issue.create", "mod+k")).toEqual(["palette.open"]);
+    expect(find("issue.create", "ctrl+k")).toEqual(["palette.open"]);
+    expect(find("issue.create", "g")).toEqual(["nav.inbox"]);
+    expect(find("list.next", "c x")).toEqual(["issue.create"]);
+    expect(find("issue.create", "i")).toEqual(["issue.assign"]);
+    expect(find("issue.create", "c")).toEqual([]);
+    expect(find("modal.submit", "i")).toEqual([]); // "modal" and "issue" are separate
   });
 });
 
@@ -285,6 +418,7 @@ describe("singleKeyShortcuts: false (WCAG 2.1.4)", () => {
       c: { keys: "mod+k", label: "c" },
       d: { keys: "escape", label: "d" },
       e: { keys: "shift+c", label: "e" },
+      f: { keys: "space", label: "f" },
     });
     const engine = createKeycaps(local, { platform: "other", singleKeyShortcuts: false });
     for (const id of Object.keys(local)) engine.on(id, () => {});
@@ -292,6 +426,7 @@ describe("singleKeyShortcuts: false (WCAG 2.1.4)", () => {
     expect(press({ key: "c" })).toBe(false);
     expect(press({ key: "g" }) || press({ key: "i" })).toBe(false);
     expect(press({ key: "C", shift: true })).toBe(false);
+    expect(press({ key: " ", code: "Space" })).toBe(false);
     expect(press({ key: "k", ctrl: true })).toBe(true);
     expect(press({ key: "Escape" })).toBe(true);
     engine.setOptions({ singleKeyShortcuts: true });
@@ -350,6 +485,14 @@ describe("findConflicts", () => {
     });
     expect(messages.some((m) => m.includes('"?" instead of "shift+/"'))).toBe(true);
     expect(messages.some((m) => m.includes("reserves on Mac"))).toBe(true);
+  });
+
+  test("a key name that does not exist", () => {
+    const messages = findConflicts({ a: { keys: "mod+entr", label: "a" } });
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('"entr" is not a known key name');
+    const fine = ["f12", "ö", "arrowup", "mod++", "mediaplaypause", "pagedown"];
+    expect(findConflicts({ a: { keys: fine, label: "a" } })).toEqual([]);
   });
 
   test("createKeycaps warns once per message in development", () => {

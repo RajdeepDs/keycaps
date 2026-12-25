@@ -1,9 +1,19 @@
 ---
 title: Introduction
-description: Define each keyboard shortcut once. Use it everywhere.
+description: Keyboard shortcuts for React, with the UI included.
 ---
 
-Keycaps is a typed keyboard shortcut system for React. You write every shortcut in one file. Your handlers, key labels, tooltips, help sheet and command palette all read from it, so they always match.
+Keycaps gives a React app finished shortcut UI: a command menu, a help sheet, tooltips, key labels, and a screen where users change their keys. You add the components with the shadcn CLI and own their code. The library behind them is under 6 KB gzipped.
+
+It works because every shortcut is written once, in one typed file. Your handlers and all of the UI read from it, so they always match.
+
+## What is included
+
+| Part | What it does |
+| --- | --- |
+| Components | `ShortcutKbd`, `ShortcutTooltip`, `ShortcutHelp`, `ShortcutReveal`, `ShortcutCommand`, `ShortcutSettings` and `ShortcutNext`, added with the shadcn CLI. You own their code and styles. |
+| `@keycaps/core` | The engine: parsing, layout-aware matching, scopes, sequences, conflict checks, formatting. Zero dependencies, under 4 KB gzipped. |
+| `@keycaps/react` | The provider, `PlatformScript`, and hooks for handlers, scopes, custom keys and reading your shortcuts. About 2 KB gzipped, plus the core. |
 
 ## The problem
 
@@ -60,17 +70,10 @@ return (
 
 Every ID autocompletes, and a typo is a type error.
 
-## What is included
-
-| Package | What it does |
-| --- | --- |
-| `@keycaps/core` | The engine: parsing, layout-aware matching, scopes, sequences, conflict checks, formatting. Zero dependencies, under 3 KB gzipped. |
-| `@keycaps/react` | The provider, `PlatformScript`, and hooks for handlers, scopes and reading your shortcuts. About 1 KB gzipped, plus the core. |
-| Components | `ShortcutKbd`, `ShortcutTooltip`, `ShortcutHelp` and `ShortcutReveal`, added with the shadcn CLI. You own their code and styles. |
-
 <Cards>
   <Card title="Installation" href="/docs/installation" description="Set up Keycaps in a Next.js or Vite app." />
   <Card title="Defining shortcuts" href="/docs/shortcuts" description="Every option, and how to write keys." />
-  <Card title="Components" href="/docs/components" description="Key labels, tooltips, the help sheet and the reveal overlay." />
+  <Card title="Components" href="/docs/components" description="Key labels, tooltips, the help sheet, the command menu and settings." />
+  <Card title="Keycaps vs TanStack Hotkeys" href="/docs/vs-tanstack-hotkeys" description="What each one gives you, and how to choose." />
   <Card title="Key inspector" href="/inspector" description="See how Keycaps reads any key press." />
 </Cards>

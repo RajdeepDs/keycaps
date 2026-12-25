@@ -133,6 +133,62 @@
       "source": "synthetic",
       "event": { "key": "¡", "code": "Digit1", "altKey": true },
       "binding": "alt+1"
+    },
+    {
+      "layout": "French AZERTY (& on the 1 key)",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "&", "code": "Digit1", "ctrlKey": true },
+      "binding": "mod+1"
+    },
+    {
+      "layout": "French AZERTY (& on the 1 key)",
+      "platform": "mac",
+      "source": "synthetic",
+      "event": { "key": "&", "code": "Digit1", "metaKey": true },
+      "binding": "mod+1"
+    },
+    {
+      "layout": "French AZERTY",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "&", "code": "Digit1" },
+      "binding": "&"
+    },
+    {
+      "layout": "French AZERTY (zoom out stays)",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "-", "code": "Digit6", "ctrlKey": true },
+      "binding": "mod+-"
+    },
+    {
+      "layout": "French AZERTY (Windows AltGr)",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "#", "code": "Digit3", "ctrlKey": true, "altKey": true, "altGraph": true },
+      "binding": "#"
+    },
+    {
+      "layout": "Russian ЙЦУКЕН",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "х", "code": "BracketLeft", "ctrlKey": true },
+      "binding": "mod+["
+    },
+    {
+      "layout": "Russian ЙЦУКЕН",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "ю", "code": "Period", "ctrlKey": true },
+      "binding": "mod+."
+    },
+    {
+      "layout": "German QWERTZ",
+      "platform": "other",
+      "source": "synthetic",
+      "event": { "key": "ö", "code": "Semicolon", "ctrlKey": true },
+      "binding": "mod+ö"
     }
   ]
 }

@@ -34,7 +34,11 @@ export function ShortcutReveal({
   holdKey?: HoldKey;
   delay?: number;
 }) {
-  const known = new Set<string>(useShortcuts().map((s) => s.id));
+  const known = new Set<string>(
+    useShortcuts()
+      .filter((s) => s.keys.length > 0)
+      .map((s) => s.id),
+  );
   const [badges, setBadges] = useState<Badge[] | null>(null);
 
   useEffect(() => {

@@ -47,6 +47,42 @@
         { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
         { "path": "components/ui/shortcut-reveal.tsx", "type": "registry:ui" }
       ]
+    },
+    {
+      "name": "shortcut-command",
+      "type": "registry:ui",
+      "title": "Shortcut Command",
+      "description": "A command menu with every shortcut that can run now.",
+      "dependencies": ["@keycaps/core", "@keycaps/react"],
+      "registryDependencies": ["kbd", "dialog", "command"],
+      "files": [
+        { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
+        { "path": "components/ui/shortcut-command.tsx", "type": "registry:ui" }
+      ]
+    },
+    {
+      "name": "shortcut-settings",
+      "type": "registry:ui",
+      "title": "Shortcut Settings",
+      "description": "A list where users change, remove and reset the keys of every shortcut.",
+      "dependencies": ["@keycaps/core", "@keycaps/react"],
+      "registryDependencies": ["kbd", "button"],
+      "files": [
+        { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
+        { "path": "components/ui/shortcut-settings.tsx", "type": "registry:ui" }
+      ]
+    },
+    {
+      "name": "shortcut-next",
+      "type": "registry:ui",
+      "title": "Shortcut Next",
+      "description": "Shows which keys can come next in a sequence.",
+      "dependencies": ["@keycaps/core", "@keycaps/react"],
+      "registryDependencies": ["kbd"],
+      "files": [
+        { "path": "components/ui/shortcut-kbd.tsx", "type": "registry:ui" },
+        { "path": "components/ui/shortcut-next.tsx", "type": "registry:ui" }
+      ]
     }
   ]
 }

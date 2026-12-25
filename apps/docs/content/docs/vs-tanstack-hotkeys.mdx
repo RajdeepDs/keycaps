@@ -1,0 +1,94 @@
+---
+title: Keycaps vs TanStack Hotkeys
+description: What each one gives you, what each one leaves out, and how to choose.
+---
+
+[TanStack Hotkeys](https://tanstack.com/hotkeys) is a good library, and it does more than Keycaps in several areas. The main difference is where each one stops. TanStack Hotkeys gives you hooks to build a shortcut UI with. Keycaps gives you the UI.
+
+This page compares Keycaps 0.2 with TanStack Hotkeys 1.1, checked on 25 December 2026. If something is wrong or out of date, please [open an issue](https://github.com/RajdeepDs/keycaps/issues).
+
+## How to choose
+
+**Choose Keycaps** if you use React with Tailwind and shadcn/ui, and you want the tooltips, help sheet, command menu and settings screen to be done today.
+
+**Choose TanStack Hotkeys** if you use another framework, you want to design the shortcut UI from nothing, or you need something from [the list below](#what-tanstack-hotkeys-does-that-keycaps-does-not).
+
+## The UI
+
+With Keycaps, the shadcn CLI copies a finished component into your project. With TanStack Hotkeys, you write the component around a hook.
+
+| You want | Keycaps component | TanStack Hotkeys hooks |
+| --- | --- | --- |
+| Key labels | `ShortcutKbd` | `useFormatForDisplay` |
+| Tooltips with keys | `ShortcutTooltip` | `useFormatForDisplay`, `useFormatForAria` |
+| A help sheet with search | `ShortcutHelp` | `useAppHotkeyList` |
+| A command menu | `ShortcutCommand` | `useHotkeyRegistrations` and `trigger()` |
+| A screen to change keys | `ShortcutSettings` | `useCustomHotkeys`, `useHotkeyRecorder` |
+| The next keys of a sequence | `ShortcutNext` | `useHotkeyHints` |
+| Hints while a key is held | `ShortcutReveal` | `useHotkeyHint` |
+
+Keycaps has hooks too, so you can replace any component with your own. See the [React API](/docs/react).
+
+## Size
+
+JavaScript added to a React app, minified and gzipped, without React itself:
+
+| | Keycaps | TanStack Hotkeys |
+| --- | --- | --- |
+| One shortcut | 3.5 KB | 13.9 KB |
+| Shared definitions, labels, lists, remapping, recording and hints | 5.3 KB | 21.3 KB |
+
+Measured with `bun build --minify` in production mode. The first row is the provider and `useShortcut` against `useHotkey`. The second row is all of Keycaps against the ten TanStack exports that cover the same features. TanStack Hotkeys does more inside those hooks, which is part of the difference.
+
+The UI is not counted on either side. The Keycaps components are code in your project, and they use the shadcn/ui components they are built on, such as `dialog` and `command`.
+
+## What both do
+
+- Typed shortcuts in one file, with labels, groups and scopes
+- `mod` for Command or Control, and sequences such as `g i`
+- Scopes that a modal can take over
+- Keys that users can change and save
+- Conflict checks, also in a test
+- AZERTY, QWERTZ, Dvorak and non-Latin layouts, AltGr and IME input
+- `aria-keyshortcuts`, and a switch for single-key shortcuts (WCAG 2.1.4)
+
+## What works differently
+
+| | Keycaps | TanStack Hotkeys |
+| --- | --- | --- |
+| Setup | Definitions and a provider first | `useHotkey("Mod+S", save)` works alone. Shared definitions are optional. |
+| Labels on static pages | Both versions are in the HTML and CSS shows the right one, so nothing flickers | Labels follow the request's user agent. Static pages show `Ctrl` until hydration, or need a client-only wrapper. |
+| Shortcuts in text fields | Off, unless you set `allowInInput` | Depends on the keys. `Mod+S` fires, `K` does not. |
+
+## What TanStack Hotkeys does that Keycaps does not
+
+- **Other frameworks.** It has adapters for Preact, Solid, Angular, Vue, Svelte, Lit, Alpine, Ember and Octane. Keycaps has React, and a core that works without a framework.
+- **Devtools.** A panel that shows registered shortcuts, scopes and held keys.
+- **Shortcuts on one element.** `target` limits a shortcut to where the focus is.
+- **Key release and held keys.** Handlers on `keyup`, the keys held now, and Caps Lock state.
+- **Physical keys.** `[KeyW]` matches a position on the keyboard, for example for WASD in a game.
+- **Different keys per platform.** Keycaps has `mod`, but you cannot give Mac and Windows unrelated keys.
+- **Recording sequences of chords.** Users can record `Mod+K` then `Mod+C`. In Keycaps you can define that sequence, but users cannot record it.
+- **Maturity.** Version 1.0 has a stable API and it has far more users: about 2.2 million npm downloads of the React package in the week of 18 December 2026. Keycaps is new, and its API can still change before 1.0.
+
+## Moving from TanStack Hotkeys
+
+The definitions are close, so most of the work is renaming:
+
+```ts
+// TanStack Hotkeys
+defineAppHotkeys({
+  "issue.create": { hotkey: "C", meta: { name: "Create issue", group: "Issues" } },
+  "nav.inbox": { hotkey: ["G", "I"], meta: { name: "Go to inbox", group: "Navigation" } },
+});
+
+// Keycaps
+defineShortcuts({
+  "issue.create": { keys: "c", label: "Create issue", group: "Issues" },
+  "nav.inbox": { keys: "g i", label: "Go to inbox", group: "Navigation" },
+});
+```
+
+An array means something different. In TanStack Hotkeys `["G", "I"]` is a sequence. In Keycaps `["g", "i"]` is two alternatives, and a sequence is one string with a space.
+
+Then replace `useHotkey(appHotkeys["issue.create"], fn)` with `useShortcut("issue.create", fn)`, and add `allowInInput: true` to shortcuts that should work in text fields.

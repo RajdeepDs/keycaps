@@ -1,9 +1,14 @@
 "use client";
 
 import {
+  applyCustomKeys,
+  bindingFromEvent,
+  type CustomKeys,
+  conflictsWith,
   createKeycaps,
   detectPlatform,
   type Keycaps,
+  type PendingShortcut,
   type Platform,
   type ShortcutDef,
   type Shortcuts,
@@ -11,11 +16,13 @@ import {
 import {
   createContext,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 
@@ -44,9 +51,15 @@ export interface ShortcutInfo extends Omit<ShortcutDef, "keys"> {
   keys: readonly string[];
 }
 
+type Keys = string | readonly string[];
+
 interface ContextValue {
   engine: Keycaps;
+  /** With the user's keys applied. */
   shortcuts: Shortcuts;
+  defaults: Shortcuts;
+  custom: CustomKeys;
+  change(next: (current: CustomKeys) => CustomKeys): void;
 }
 
 const KeycapsContext = createContext<ContextValue | null>(null);
@@ -66,16 +79,69 @@ export interface ShortcutProviderProps {
   sequenceTimeout?: number;
   /** Set to `false` to turn off shortcuts made only of character keys (WCAG 2.1.4). Default `true`. */
   singleKeyShortcuts?: boolean;
+  /** Keys the user chose. Pass it to keep them in your own store. */
+  customKeys?: CustomKeys<ShortcutId>;
+  /** Called when the user changes keys. Gets only the keys that differ from the defaults. */
+  onCustomKeysChange?: (customKeys: CustomKeys<ShortcutId>) => void;
+  /** Saves the user's keys in `localStorage` under this name. Not used with `customKeys`. */
+  storageKey?: string;
   children?: ReactNode;
+}
+
+const NO_KEYS: CustomKeys = {};
+
+function readStorage(name: string): CustomKeys {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(name) ?? "{}");
+    return saved && typeof saved === "object" ? (saved as CustomKeys) : NO_KEYS;
+  } catch {
+    return NO_KEYS; // Blocked storage or damaged JSON.
+  }
 }
 
 export function ShortcutProvider({
   shortcuts,
   sequenceTimeout = 1000,
   singleKeyShortcuts = true,
+  customKeys,
+  onCustomKeysChange,
+  storageKey,
   children,
 }: ShortcutProviderProps) {
   const engine = useMemo(() => createKeycaps(shortcuts), [shortcuts]);
+
+  const [own, setOwn] = useState(NO_KEYS);
+  const given: CustomKeys = customKeys ?? own;
+  // Compared by value, so an object written inline does not change the keys on every render.
+  const json = JSON.stringify(given);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: json stands for given
+  const custom = useMemo(() => given, [json]);
+  const current = useMemo(() => applyCustomKeys(shortcuts, custom), [shortcuts, custom]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (storageKey && !customKeys) setOwn(readStorage(storageKey));
+  }, [storageKey, !customKeys]);
+  // Not a new engine: that would mount every scope again and could change their order.
+  useIsomorphicLayoutEffect(() => engine.setShortcuts(current), [engine, current]);
+
+  const latest = useRef({ custom, customKeys, onCustomKeysChange, storageKey });
+  useIsomorphicLayoutEffect(() => {
+    latest.current = { custom, customKeys, onCustomKeysChange, storageKey };
+  });
+  const change = useCallback((update: (current: CustomKeys) => CustomKeys) => {
+    const now = latest.current;
+    const next = update(now.custom);
+    now.custom = next; // For a second change before the next render.
+    if (!now.customKeys) {
+      setOwn(next);
+      try {
+        if (now.storageKey) localStorage.setItem(now.storageKey, JSON.stringify(next));
+      } catch {
+        // Blocked or full storage. The keys still work until the page closes.
+      }
+    }
+    now.onCustomKeysChange?.(next as CustomKeys<ShortcutId>);
+  }, []);
 
   useEffect(() => engine.attach(), [engine]);
   useEffect(() => {
@@ -89,7 +155,10 @@ export function ShortcutProvider({
     if (!root.hasAttribute("data-platform")) root.setAttribute("data-platform", engine.platform);
   }, [engine]);
 
-  const value = useMemo(() => ({ engine, shortcuts }), [engine, shortcuts]);
+  const value = useMemo(
+    () => ({ engine, shortcuts: current, defaults: shortcuts, custom, change }),
+    [engine, current, shortcuts, custom, change],
+  );
   return <KeycapsContext.Provider value={value}>{children}</KeycapsContext.Provider>;
 }
 
@@ -128,7 +197,7 @@ export function useScope(name: string, options: { exclusive?: boolean; enabled?:
   }, [engine, name, exclusive, enabled]);
 }
 
-/** Every shortcut, for building a command palette, a help sheet or a settings page. */
+/** Every shortcut, for building a help sheet or a settings page. `keys` is empty if the user removed them. */
 export function useShortcuts(): ShortcutInfo[] {
   const { shortcuts } = useKeycapsContext("useShortcuts");
   return useMemo(
@@ -148,6 +217,136 @@ export function useShortcutDef(id: ShortcutId): ShortcutDef {
   const def = shortcuts[id];
   if (!def) throw new Error(`keycaps: unknown shortcut "${id}"`);
   return def;
+}
+
+export interface ShortcutAction extends ShortcutInfo {
+  /** Runs the shortcut's handler. Returns `false` if it is no longer mounted. */
+  run(): boolean;
+}
+
+/** The shortcuts that can run now: a handler is mounted and the scope is active. For a command palette. */
+export function useShortcutActions(): ShortcutAction[] {
+  const { engine } = useKeycapsContext("useShortcutActions");
+  const all = useShortcuts();
+  const available = useSyncExternalStore(engine.subscribe, engine.available, engine.available);
+  return useMemo(
+    () =>
+      all
+        .filter((s) => available.includes(s.id))
+        .map((s) => ({ ...s, run: () => engine.trigger(s.id) })),
+    [all, available, engine],
+  );
+}
+
+/** What the sequence in progress can still become. Empty when there is none. */
+export function usePendingShortcuts(): readonly (PendingShortcut & { id: ShortcutId })[] {
+  const { engine } = useKeycapsContext("usePendingShortcuts");
+  return useSyncExternalStore(
+    engine.subscribe,
+    engine.pending,
+    engine.pending,
+  ) as readonly (PendingShortcut & { id: ShortcutId })[];
+}
+
+const sameKeys = (a: Keys, b: Keys) => [a].flat().join("\n") === [b].flat().join("\n");
+
+/** Read and change the keys the user chose. */
+export function useCustomKeys() {
+  const { engine, shortcuts, defaults, custom, change } = useKeycapsContext("useCustomKeys");
+  return useMemo(
+    () => ({
+      /** Only the keys that differ from the defaults. */
+      customKeys: custom as CustomKeys<ShortcutId>,
+      /** The keys from your definitions. */
+      defaultKeys: (id: ShortcutId): Keys => defaults[id]?.keys ?? [],
+      /** Changes the keys of one shortcut. `null` removes them. */
+      setKeys(id: ShortcutId, keys: Keys | null) {
+        change(({ [id]: _, ...rest }) => {
+          const original = defaults[id]?.keys;
+          return keys !== null && original && sameKeys(keys, original)
+            ? rest
+            : { ...rest, [id]: keys };
+        });
+      },
+      /** Puts back the default keys of one shortcut, or of all of them. */
+      resetKeys(id?: ShortcutId) {
+        change((all) => {
+          if (id === undefined) return NO_KEYS;
+          const { [id]: _, ...rest } = all;
+          return rest;
+        });
+      },
+      /** IDs that already use these keys where both shortcuts could be active. */
+      findConflicts: (id: ShortcutId, keys: Keys) =>
+        conflictsWith(shortcuts, id, keys, engine.platform) as ShortcutId[],
+    }),
+    [engine, shortcuts, defaults, custom, change],
+  );
+}
+
+/** How long the recorder waits for the next key of a sequence. */
+const RECORD_PAUSE = 800;
+
+/**
+ * Records keys the user presses. While recording, no shortcut fires.
+ *
+ * Keys with Ctrl, Alt or Command and named keys such as F2 finish at once. After a character key
+ * the recorder waits for the next one, so `g i` can be recorded. Escape cancels, Tab cancels and
+ * moves the focus, and Backspace or Delete calls `onRecord(null)` to remove the keys.
+ */
+export function useShortcutRecorder(onRecord: (keys: string | null) => void) {
+  const { engine } = useKeycapsContext("useShortcutRecorder");
+  const [recording, setRecording] = useState(false);
+  const [keys, setKeys] = useState("");
+  const latest = useRef(onRecord);
+  useIsomorphicLayoutEffect(() => {
+    latest.current = onRecord;
+  });
+
+  useEffect(() => {
+    if (!recording) return;
+    let steps: string[] = [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (result: string | null) => {
+      setRecording(false);
+      latest.current(result);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Tab" && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        setRecording(false);
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      // Firefox clicks a focused button when Space is released, even if the press was prevented.
+      window.addEventListener("keyup", (e) => e.preventDefault(), { capture: true, once: true });
+      const binding = bindingFromEvent(event, engine.platform);
+      if (event.repeat || event.isComposing || event.keyCode === 229 || !binding) return;
+      if (steps.length === 0) {
+        if (binding === "escape") return setRecording(false);
+        if (binding === "backspace" || binding === "delete") return finish(null);
+      }
+      steps = [...steps, binding];
+      setKeys(steps.join(" "));
+      clearTimeout(timer);
+      // ponytail: a sequence cannot start with a chord ("mod+k mod+c"). Wait here too if users ask.
+      const character = /^(shift\+)?(.|space|plus)$/u.test(binding);
+      if (!character) return finish(steps.join(" "));
+      timer = setTimeout(() => finish(steps.join(" ")), RECORD_PAUSE);
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [recording, engine]);
+
+  const start = useCallback(() => {
+    setKeys("");
+    setRecording(true);
+  }, []);
+  const cancel = useCallback(() => setRecording(false), []);
+  return { recording, /** Pressed so far, such as `"g"`. */ keys, start, cancel };
 }
 
 const subscribeNever = () => () => {};

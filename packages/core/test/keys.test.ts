@@ -44,6 +44,9 @@ describe("eventKey", () => {
     expect(eventKey(keyEvent({ key: "Meta" }))).toBeNull();
     expect(eventKey({ code: "" } as KeyboardEvent)).toBeNull();
   });
+  test("a dead key without a letter position has no name", () => {
+    expect(eventKey(keyEvent({ key: "Dead", code: "BracketLeft" }))).toBeNull();
+  });
   test("named keys", () => {
     expect(eventKey(keyEvent({ key: "ArrowUp" }))).toBe("arrowup");
     expect(eventKey(keyEvent({ key: " " }))).toBe("space");
@@ -92,6 +95,11 @@ describe("formatting", () => {
     expect(formatKeys("shift+mod+p", "other")).toEqual([["Ctrl", "Shift", "P"]]);
     expect(formatKeys("g i", "mac")).toEqual([["G"], ["I"]]);
     expect(formatKeys(["escape", "q"], "other")).toEqual([["Esc"]]);
+  });
+  test("a shortcut without keys formats to nothing", () => {
+    expect(formatKeys([], "mac")).toEqual([]);
+    expect(describeKeys([], "mac")).toBe("");
+    expect(ariaKeyShortcuts([], "mac")).toBe("");
   });
   test("describeKeys", () => {
     expect(describeKeys("mod+k", "mac")).toBe("Command K");

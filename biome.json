@@ -19,6 +19,12 @@
     {
       "includes": ["**/test/**", "**/test-d/**", "**/e2e/**"],
       "linter": { "rules": { "correctness": { "noComponentHookFactories": "off" } } }
+    },
+    {
+      "includes": ["apps/docs/components/ui/input-group.tsx"],
+      "linter": {
+        "rules": { "a11y": { "useSemanticElements": "off", "useKeyWithClickEvents": "off" } }
+      }
     }
   ],
   "assist": { "actions": { "source": { "organizeImports": "on" } } }

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "shortcut-next",
+  "title": "Shortcut Next",
+  "description": "Shows which keys can come next in a sequence.",
+  "dependencies": [
+    "@keycaps/core",
+    "@keycaps/react"
+  ],
+  "registryDependencies": [
+    "kbd"
+  ],
+  "files": [
+    {
+      "path": "components/ui/shortcut-kbd.tsx",
+      "content": "\"use client\";\n\nimport { describeKeys, formatKeys, type Platform } from \"@keycaps/core\";\nimport { type ShortcutId, useShortcutDef } from \"@keycaps/react\";\nimport { Fragment } from \"react\";\nimport { Kbd, KbdGroup } from \"@/components/ui/kbd\";\nimport { cn } from \"@/lib/utils\";\n\n// Both platforms render. CSS keyed on <html data-platform> shows one, so server-rendered\n// HTML is right before hydration and nothing flickers. Without data-platform, \"other\" shows.\nconst visibleOn: Record<Platform, string> = {\n  mac: \"[html:not([data-platform=mac])_&]:hidden\",\n  other: \"[html[data-platform=mac]_&]:hidden\",\n};\n\nfunction Keys({\n  keys,\n  platform,\n  className,\n}: {\n  keys: string | readonly string[];\n  platform: Platform;\n  className?: string;\n}) {\n  return (\n    <span\n      data-slot=\"shortcut-kbd\"\n      className={cn(\"inline-flex items-center gap-1\", visibleOn[platform], className)}\n    >\n      <span className=\"sr-only\">{describeKeys(keys, platform)}</span>\n      <span aria-hidden className=\"inline-flex items-center gap-1\">\n        {formatKeys(keys, platform).map((step, i) => (\n          // biome-ignore lint/suspicious/noArrayIndexKey: steps never reorder\n          <Fragment key={i}>\n            {i > 0 && <span className=\"text-muted-foreground text-xs\">then</span>}\n            <KbdGroup>\n              {step.map((token) => (\n                <Kbd key={token}>{token}</Kbd>\n              ))}\n            </KbdGroup>\n          </Fragment>\n        ))}\n      </span>\n    </span>\n  );\n}\n\n/** Any keys, such as `\"mod+k\"`: `⌘ K` on Mac, `Ctrl K` on Windows and Linux. */\nexport function ShortcutKeys({\n  keys,\n  className,\n}: {\n  keys: string | readonly string[];\n  className?: string;\n}) {\n  if (keys.length === 0) return null;\n  return (\n    <>\n      <Keys keys={keys} platform=\"mac\" className={className} />\n      <Keys keys={keys} platform=\"other\" className={className} />\n    </>\n  );\n}\n\n/** The keys of a shortcut. Renders nothing if the user removed them. */\nexport function ShortcutKbd({ id, className }: { id: ShortcutId; className?: string }) {\n  return <ShortcutKeys keys={useShortcutDef(id).keys} className={className} />;\n}\n",
+      "type": "registry:ui"
+    },
+    {
+      "path": "components/ui/shortcut-next.tsx",
+      "content": "\"use client\";\n\nimport { usePendingShortcuts, useShortcuts } from \"@keycaps/react\";\nimport { useEffect, useState } from \"react\";\nimport { createPortal } from \"react-dom\";\nimport { ShortcutKeys } from \"@/components/ui/shortcut-kbd\";\n\n/**\n * Pause after the first key of a sequence to see which keys can come next.\n * Set `sequenceTimeout` on the provider to 2000 or more, so there is time to read.\n *\n * The panel is a visual aid only. Screen reader users get the same information\n * from the help sheet.\n */\nexport function ShortcutNext({ delay = 300 }: { delay?: number }) {\n  const pending = usePendingShortcuts();\n  const shortcuts = new Map(useShortcuts().map((s) => [s.id, s]));\n  const active = pending.length > 0;\n  const [shown, setShown] = useState(false);\n\n  useEffect(() => {\n    if (!active) return;\n    const timer = setTimeout(() => setShown(true), delay);\n    return () => {\n      clearTimeout(timer);\n      setShown(false);\n    };\n  }, [active, delay]);\n\n  if (!shown || !active) return null;\n  return createPortal(\n    <div\n      aria-hidden\n      data-slot=\"shortcut-next\"\n      className=\"fade-in-0 pointer-events-none fixed inset-x-4 bottom-4 z-[100] mx-auto flex w-fit max-w-2xl animate-in flex-wrap gap-x-6 gap-y-2 rounded-lg border bg-popover px-4 py-3 text-popover-foreground text-sm shadow-md duration-150 motion-reduce:animate-none\"\n    >\n      {pending.map(({ id, keys }) => (\n        <span key={`${id} ${keys}`} className=\"inline-flex items-center gap-2\">\n          <ShortcutKeys keys={keys} />\n          {shortcuts.get(id)?.label}\n        </span>\n      ))}\n    </div>,\n    document.body,\n  );\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

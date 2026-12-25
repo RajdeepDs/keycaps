@@ -1,6 +1,6 @@
 ---
 title: Components
-description: ShortcutKbd, ShortcutTooltip, ShortcutHelp and ShortcutReveal.
+description: Key labels, tooltips, the help sheet, the command menu, settings and hints.
 ---
 
 The components are added with the shadcn CLI and live in your project, so you can change them freely. Every example on this page is live.
@@ -27,6 +27,8 @@ Both versions are in the HTML, and CSS keyed on `data-platform` shows one. So se
 | --- | --- | --- |
 | `id` | `ShortcutId` | The shortcut |
 | `className` | `string` | Added to the element around the keys |
+
+It renders nothing if the user removed the keys. The same file exports `ShortcutKeys`, which takes `keys="mod+k"` instead of an `id`.
 
 ## `ShortcutTooltip`
 
@@ -87,3 +89,64 @@ Hold a key to show a badge on every marked element on the screen. Try it: hold <
 | `delay` | `number` | Milliseconds to hold before badges show. Default `300` |
 
 Elements are marked by `ShortcutTooltip`, or by hand with `data-shortcut="issue.create"`. Elements covered by something else, such as a page behind an open dialog, get no badge. The badges are a visual aid only. Screen reader users get the same information from `aria-keyshortcuts` and the help sheet.
+
+## `ShortcutCommand`
+
+A command menu with every shortcut that can run now: its handler is mounted and its scope is active. Choosing one runs its handler. Built on the shadcn `command` component (cmdk).
+
+<InstallCommands item="shortcut-command" />
+
+<Preview>
+  <CommandExample />
+</Preview>
+
+```tsx
+<ShortcutCommand id="palette.open" />
+```
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `id` | `ShortcutId` | The shortcut that opens it |
+| `open`, `onOpenChange` | `boolean`, `(open: boolean) => void` | Control it yourself |
+| `title` | `string` | For screen readers. Default "Command menu" |
+| `placeholder` | `string` | Default "Search commands" |
+
+Shortcuts marked `hidden` are left out. While it is open, it activates the exclusive scope `keycaps.command`. The action runs after the menu has closed, so it can move the focus, for example into a new form.
+
+## `ShortcutSettings`
+
+A list where users change, remove and reset the keys of every shortcut. Put it on your settings page. Changes on this page apply to the whole site until you reload.
+
+<InstallCommands item="shortcut-settings" />
+
+<Preview>
+  <SettingsExample />
+</Preview>
+
+```tsx
+<ShortcutProvider shortcuts={shortcuts} storageKey="my-app.shortcuts">
+  …
+  <ShortcutSettings />
+</ShortcutProvider>
+```
+
+If the new keys are in use, the row says by what, and the user can move the keys over. Set `storageKey` or `customKeys` on the provider to [save the keys](/docs/react#keys-the-user-chose).
+
+## `ShortcutNext`
+
+Pause after the first key of a sequence to see what can come next. Try it: press <kbd>G</kbd> on this page and wait.
+
+<InstallCommands item="shortcut-next" />
+
+```tsx
+<ShortcutProvider shortcuts={shortcuts} sequenceTimeout={2500}>
+  …
+  <ShortcutNext delay={300} />
+</ShortcutProvider>
+```
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `delay` | `number` | Milliseconds to wait before the panel shows. Default `300` |
+
+The panel closes when the sequence times out. The default of 1000 ms leaves little time to read, so set `sequenceTimeout` to 2000 or more. Like the reveal badges, the panel is a visual aid only.

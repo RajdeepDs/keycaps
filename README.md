@@ -1,12 +1,26 @@
 # keycaps
 
-**Define each keyboard shortcut once. Use it everywhere.**
+**Keyboard shortcuts for React, with the UI included.**
 
-keycaps is a typed keyboard shortcut system for React apps. You define all shortcuts in one file. The handlers, the key labels, the tooltips, the help sheet and the command palette all read from that one definition.
+A command menu, a help sheet, tooltips, key labels, and a screen where users change their keys. You add the components with the shadcn CLI and own their code. The library behind them is under 6 KB gzipped.
 
-[Documentation](https://keycaps-seven.vercel.app/docs) · [Contributing](CONTRIBUTING.md)
+[Documentation](https://keycaps-seven.vercel.app/docs) · [Compared with TanStack Hotkeys](https://keycaps-seven.vercel.app/docs/vs-tanstack-hotkeys) · [Contributing](CONTRIBUTING.md)
 
 ---
+
+## What you get
+
+```tsx
+<ShortcutCommand id="palette.open" />   // A command menu with every shortcut that can run now
+<ShortcutSettings />                    // Users change, remove and reset their own keys
+<ShortcutHelp id="help.open" />         // A searchable help sheet, grouped
+<ShortcutTooltip id="issue.create">…    // Label and keys on hover or focus
+<ShortcutNext />                        // Pause after "g" to see which keys can come next
+<ShortcutReveal />                      // Hold Option / Alt to label every button
+<ShortcutKbd id="palette.open" />       // ⌘ K  or  Ctrl K
+```
+
+All of them read the same definitions, so a changed key changes everywhere.
 
 ## The problem
 
@@ -61,17 +75,17 @@ useShortcut("issue.create", () => openCreateIssue());
 
 ## Features
 
-- **Typed IDs.** Autocomplete for every shortcut ID. A typo is a type error.
+- **Finished UI.** Seven components, copied into your project with the shadcn CLI. Or build your own on the hooks.
+- **Small.** Core and React bindings are under 6 KB gzipped together, with no other dependencies. CI enforces it.
 - **One source of truth.** Change a key in one file. All handlers and all UI change too.
-- **Correct platform display.** `⌘K` on Mac, `Ctrl K` on Windows and Linux. No hydration flicker.
-- **Scopes.** Modal shortcuts win while the modal is open. Page shortcuts stop.
-- **Sequences.** Linear-style shortcuts such as `g i`.
+- **Remapping.** Users record their own keys. Conflicts are caught, and the keys are saved.
+- **Typed IDs.** Autocomplete for every shortcut ID. A typo is a type error.
+- **Correct platform display.** `⌘K` on Mac, `Ctrl K` on Windows and Linux. No hydration flicker, also on static pages.
+- **Scopes and sequences.** Modal shortcuts win while the modal is open. Linear-style shortcuts such as `g i`.
 - **Safe in inputs.** Shortcuts do not fire while the user types or composes with an IME, unless you allow it.
-- **Keyboard layouts.** Works with AZERTY, QWERTZ, Dvorak, Russian, Hindi, Windows AltGr and Mac Option keys.
-- **Conflict detection.** A warning in development when two shortcuts use the same keys in the same scope.
-- **Reveal overlay.** Hold a key to show the shortcut of every button on the screen.
+- **Keyboard layouts.** Handles AZERTY, QWERTZ, Dvorak, Russian, Hindi, Windows AltGr and Mac Option keys.
+- **Conflict detection.** A warning in development, and `findConflicts` for your tests.
 - **Accessible.** `aria-keyshortcuts`, spoken labels, a real dialog, and single-key shortcuts can be turned off (WCAG 2.1.4).
-- **Small.** The core has zero dependencies and is under 3 KB gzipped.
 
 ---
 
@@ -88,6 +102,9 @@ npx shadcn@latest add https://keycaps-seven.vercel.app/r/shortcut-kbd.json
 npx shadcn@latest add https://keycaps-seven.vercel.app/r/shortcut-tooltip.json
 npx shadcn@latest add https://keycaps-seven.vercel.app/r/shortcut-help.json
 npx shadcn@latest add https://keycaps-seven.vercel.app/r/shortcut-reveal.json
+npx shadcn@latest add https://keycaps-seven.vercel.app/r/shortcut-command.json
+npx shadcn@latest add https://keycaps-seven.vercel.app/r/shortcut-settings.json
+npx shadcn@latest add https://keycaps-seven.vercel.app/r/shortcut-next.json
 ```
 
 The components are built on the Radix version of shadcn/ui.
@@ -200,17 +217,21 @@ type ShortcutDef = {
 
 | API | Description |
 |---|---|
-| `<ShortcutProvider shortcuts sequenceTimeout? singleKeyShortcuts?>` | Listens for keys and provides the registry |
+| `<ShortcutProvider shortcuts sequenceTimeout? singleKeyShortcuts? storageKey? customKeys? onCustomKeysChange?>` | Listens for keys, provides the registry and saves the user's keys |
 | `useShortcut(id, handler, { enabled? })` | Attaches a handler. Always uses the latest state. The last mounted handler wins. |
 | `useScope(name, { exclusive?, enabled? })` | Activates a scope while mounted |
-| `useShortcuts()` | All shortcuts, for a command palette or settings page |
+| `useShortcuts()` | All shortcuts, for a help sheet or settings page |
+| `useShortcutActions()` | The shortcuts that can run now, each with `run()` |
+| `useCustomKeys()` | Reads, changes and resets the user's keys, and finds conflicts |
+| `useShortcutRecorder(onRecord)` | Records the keys the user presses |
+| `usePendingShortcuts()` | What the sequence in progress can still become |
 | `useShortcutDef(id)` | One shortcut's definition |
 | `usePlatform()` | `"mac"`, `"other"`, or `null` during server rendering |
 | `<PlatformScript nonce? />` | Sets `data-platform` on `<html>` before the first paint |
 
 ### Core
 
-`createKeycaps`, `formatKeys`, `describeKeys`, `ariaKeyShortcuts`, `eventKey`, `bindingFromEvent` and `detectPlatform` work without React. See the [core docs](https://keycaps-seven.vercel.app/docs/core).
+`createKeycaps`, `formatKeys`, `describeKeys`, `ariaKeyShortcuts`, `eventKey`, `bindingFromEvent`, `applyCustomKeys`, `conflictsWith`, `findConflicts` and `detectPlatform` work without React. See the [core docs](https://keycaps-seven.vercel.app/docs/core).
 
 ### Components
 
@@ -220,6 +241,9 @@ type ShortcutDef = {
 | `<ShortcutTooltip>` | `id`, `children`, `label?` | A tooltip with the label and the keys. Sets `aria-keyshortcuts` and marks the element for the reveal overlay. |
 | `<ShortcutHelp>` | `id`, `open?`, `onOpenChange?` | A searchable dialog with all visible shortcuts, grouped |
 | `<ShortcutReveal>` | `holdKey?` (default `"alt"`), `delay?` (default `300`) | Hold the key to show badges on all marked elements |
+| `<ShortcutCommand>` | `id`, `open?`, `onOpenChange?` | A command menu with every shortcut that can run now |
+| `<ShortcutSettings>` | `className?` | A list where users change, remove and reset keys |
+| `<ShortcutNext>` | `delay?` (default `300`) | Shows which keys can come next in a sequence |
 
 To mark any element for the reveal overlay without a tooltip, add `data-shortcut="issue.create"`.
 
@@ -231,10 +255,10 @@ The full rules are in the [behaviour docs](https://keycaps-seven.vercel.app/docs
 
 - **Scopes.** `global` is always active. The most recent scope wins. An `exclusive` scope blocks everything below it, including `global`, except shortcuts with `scope: "*"`.
 - **Sequences.** 1000 ms between keys. A single key cannot also start a sequence in the same scope.
-- **Inputs and IME.** Shortcuts do not fire in text inputs, `textarea`, `select` or `contenteditable`, unless `allowInInput: true`. IME composition is always ignored.
+- **Inputs and IME.** Shortcuts do not fire in text inputs, `textarea`, `select` or `contenteditable`, unless `allowInInput: true`. A focused button or link keeps Enter and Space. IME composition is always ignored.
 - **Keyboard layouts.** `event.key` first. For non-Latin layouts and Mac Option characters, the letter from `event.code`. AltGr characters count as plain characters.
 - **No handler, no effect.** A shortcut with no mounted handler does not call `preventDefault()`.
-- **Conflicts.** In development, warnings for shared keys, sequence clashes, `shift` with symbols, and browser-reserved keys such as `mod+w`.
+- **Conflicts.** In development, warnings for shared keys, sequence clashes, `shift` with symbols, unknown key names, and browser-reserved keys such as `mod+w`.
 
 ## Browser support
 
@@ -243,9 +267,7 @@ The latest two versions of Chrome, Edge, Firefox and Safari.
 ## Roadmap
 
 - **v0.1:** core, React bindings, `ShortcutKbd`, `ShortcutTooltip`, `ShortcutHelp`, `ShortcutReveal`
-- **v0.2:** user remapping, a "record shortcut" input, saved user preferences
-- **v0.3:** adapters for command palettes such as cmdk
-- **Later:** bindings for Vue, Svelte and Solid
+- **v0.2:** `ShortcutSettings` with saved user keys, `ShortcutCommand`, `ShortcutNext`
 
 ## Contributing
 

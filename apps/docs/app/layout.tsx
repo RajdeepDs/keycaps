@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "Keycaps", template: "%s · Keycaps" },
   description:
-    "Typed keyboard shortcuts for React. Handlers, labels, tooltips and the help sheet all read from one definition.",
+    "Keyboard shortcuts for React with the UI included: a command menu, help sheet, tooltips and settings you own, on a library under 6 KB.",
 };
 
 export default function Layout({ children }: LayoutProps<"/">) {

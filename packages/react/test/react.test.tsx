@@ -6,9 +6,13 @@ import { renderToString } from "react-dom/server";
 import {
   PlatformScript,
   ShortcutProvider,
+  useCustomKeys,
+  usePendingShortcuts,
   usePlatform,
   useScope,
   useShortcut,
+  useShortcutActions,
+  useShortcutRecorder,
   useShortcuts,
 } from "../src/index.js";
 
@@ -29,9 +33,11 @@ function render(ui: ReactNode) {
   act(() => root?.render(<StrictMode>{ui}</StrictMode>));
 }
 
-function press(key: string) {
+function press(key: string, init: KeyboardEventInit = {}) {
   act(() => {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }),
+    );
   });
 }
 
@@ -40,6 +46,7 @@ afterEach(() => {
   container?.remove();
   root = null;
   document.documentElement.removeAttribute("data-platform");
+  localStorage.clear();
 });
 
 describe("useShortcut", () => {
@@ -154,6 +161,236 @@ describe("useShortcuts", () => {
     );
     expect(list.map((s) => s.id)).toEqual(["issue.create", "modal.x", "page.x", "help.open"]);
     expect(list[3]?.keys).toEqual(["?", "shift+h"]);
+  });
+});
+
+describe("custom keys", () => {
+  let api: ReturnType<typeof useCustomKeys>;
+  let keys: Record<string, readonly string[]> = {};
+  const create = mock();
+  function Comp() {
+    api = useCustomKeys();
+    keys = Object.fromEntries(useShortcuts().map((s) => [s.id, s.keys]));
+    useShortcut("issue.create", create);
+    return null;
+  }
+
+  test("change the handler and the listed keys, and are saved as a diff", () => {
+    create.mockClear();
+    const onChange = mock();
+    render(
+      <ShortcutProvider shortcuts={shortcuts} storageKey="keys" onCustomKeysChange={onChange}>
+        <Comp />
+      </ShortcutProvider>,
+    );
+    act(() => api.setKeys("issue.create", "n"));
+    expect(keys["issue.create"]).toEqual(["n"]);
+    press("c");
+    expect(create).not.toHaveBeenCalled();
+    press("n");
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem("keys")).toBe('{"issue.create":"n"}');
+    expect(onChange).toHaveBeenLastCalledWith({ "issue.create": "n" });
+
+    // Choosing the default again leaves nothing to save.
+    act(() => api.setKeys("issue.create", "c"));
+    expect(localStorage.getItem("keys")).toBe("{}");
+  });
+
+  test("two changes before a render are both kept, and reset removes them", () => {
+    render(
+      <ShortcutProvider shortcuts={shortcuts}>
+        <Comp />
+      </ShortcutProvider>,
+    );
+    act(() => {
+      api.setKeys("issue.create", null);
+      api.setKeys("page.x", "y");
+    });
+    expect(api.customKeys).toEqual({ "issue.create": null, "page.x": "y" });
+    expect(keys["issue.create"]).toEqual([]);
+    act(() => api.resetKeys("page.x"));
+    expect(api.customKeys).toEqual({ "issue.create": null });
+    act(() => api.resetKeys());
+    expect(api.customKeys).toEqual({});
+  });
+
+  test("loads saved keys and survives damaged storage", () => {
+    localStorage.setItem("keys", '{"issue.create":"n","page.x":7}');
+    render(
+      <ShortcutProvider shortcuts={shortcuts} storageKey="keys">
+        <Comp />
+      </ShortcutProvider>,
+    );
+    expect(keys["issue.create"]).toEqual(["n"]);
+    expect(keys["page.x"]).toEqual(["x"]);
+    act(() => root?.unmount());
+    localStorage.setItem("keys", "{oops");
+    render(
+      <ShortcutProvider shortcuts={shortcuts} storageKey="keys">
+        <Comp />
+      </ShortcutProvider>,
+    );
+    expect(keys["issue.create"]).toEqual(["c"]);
+  });
+
+  test("customKeys as a prop is controlled", () => {
+    const onChange = mock();
+    render(
+      <ShortcutProvider
+        shortcuts={shortcuts}
+        customKeys={{ "issue.create": "n" }}
+        onCustomKeysChange={onChange}
+      >
+        <Comp />
+      </ShortcutProvider>,
+    );
+    expect(keys["issue.create"]).toEqual(["n"]);
+    act(() => api.setKeys("issue.create", "m"));
+    expect(onChange).toHaveBeenCalledWith({ "issue.create": "m" });
+    expect(keys["issue.create"]).toEqual(["n"]);
+  });
+
+  test("a scope opened later stays on top when keys change", async () => {
+    const page = mock();
+    const modal = mock();
+    let open = () => {};
+    function Page() {
+      useScope("page");
+      useShortcut("page.x", page);
+      return null;
+    }
+    function Modal() {
+      useScope("modal", { exclusive: true });
+      useShortcut("modal.x", modal);
+      return null;
+    }
+    function App() {
+      const [shown, setShown] = useState(false);
+      open = () => setShown(true);
+      return (
+        <ShortcutProvider shortcuts={shortcuts}>
+          <Comp />
+          <Page />
+          {shown && <Modal />}
+        </ShortcutProvider>
+      );
+    }
+    render(<App />);
+    await Promise.resolve();
+    act(() => open());
+    act(() => api.setKeys("issue.create", "n"));
+    press("x");
+    expect(modal).toHaveBeenCalledTimes(1);
+    expect(page).not.toHaveBeenCalled();
+  });
+});
+
+describe("useShortcutActions and usePendingShortcuts", () => {
+  test("list what can run now and run it", () => {
+    const create = mock();
+    let ids: string[] = [];
+    let run = () => false;
+    function Handler() {
+      useShortcut("issue.create", create);
+      useShortcut("page.x", () => {}); // its scope is not active
+      return null;
+    }
+    function Palette() {
+      const actions = useShortcutActions();
+      ids = actions.map((a) => a.id);
+      run = actions[0]?.run ?? run;
+      return null;
+    }
+    render(
+      <ShortcutProvider shortcuts={shortcuts}>
+        <Palette />
+        <Handler />
+      </ShortcutProvider>,
+    );
+    expect(ids).toEqual(["issue.create"]);
+    expect(run()).toBe(true);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  test("the keys left in a sequence", () => {
+    const seq = defineShortcuts({
+      inbox: { keys: "g i", label: "Inbox" },
+      docs: { keys: "g d", label: "Docs" },
+    });
+    let pending: ReturnType<typeof usePendingShortcuts> = [];
+    function Comp() {
+      useShortcut("inbox", () => {});
+      useShortcut("docs", () => {});
+      pending = usePendingShortcuts();
+      return null;
+    }
+    render(
+      <ShortcutProvider shortcuts={seq}>
+        <Comp />
+      </ShortcutProvider>,
+    );
+    press("g");
+    expect(pending.map((p) => [p.id, p.keys])).toEqual([
+      ["inbox", "i"],
+      ["docs", "d"],
+    ]);
+    press("d");
+    expect(pending).toEqual([]);
+  });
+});
+
+describe("useShortcutRecorder", () => {
+  const recorded = mock();
+  const create = mock();
+  let recorder: ReturnType<typeof useShortcutRecorder>;
+  function Comp() {
+    useShortcut("issue.create", create);
+    recorder = useShortcutRecorder(recorded);
+    return null;
+  }
+  function start() {
+    recorded.mockClear();
+    create.mockClear();
+    render(
+      <ShortcutProvider shortcuts={shortcuts}>
+        <Comp />
+      </ShortcutProvider>,
+    );
+    act(() => recorder.start());
+  }
+
+  test("a chord finishes at once and no shortcut fires", () => {
+    start();
+    press("Control", { ctrlKey: true });
+    press("k", { ctrlKey: true });
+    expect(recorded.mock.calls).toEqual([["mod+k"]]);
+    expect(recorder.recording).toBe(false);
+  });
+
+  test("a sequence finishes after a pause", async () => {
+    start();
+    press("c");
+    expect(create).not.toHaveBeenCalled();
+    press("i");
+    expect(recorder.keys).toBe("c i");
+    await act(() => Bun.sleep(900));
+    expect(recorded.mock.calls).toEqual([["c i"]]);
+  });
+
+  test("Escape and Tab cancel, Backspace removes", () => {
+    start();
+    press("Escape");
+    expect(recorder.recording).toBe(false);
+    act(() => recorder.start());
+    press("Tab");
+    expect(recorder.recording).toBe(false);
+    expect(recorded).not.toHaveBeenCalled();
+    act(() => recorder.start());
+    press("Backspace");
+    expect(recorded.mock.calls).toEqual([[null]]);
+    press("c");
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });
 

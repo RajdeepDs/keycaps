@@ -4,7 +4,9 @@ import { Search } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
+import { ShortcutCommand } from "@/components/ui/shortcut-command";
 import { ShortcutHelp } from "@/components/ui/shortcut-help";
+import { ShortcutSettings } from "@/components/ui/shortcut-settings";
 import { ShortcutTooltip } from "@/components/ui/shortcut-tooltip";
 
 export function Preview({ children }: { children: ReactNode }) {
@@ -41,6 +43,24 @@ export function HelpExample() {
       <ShortcutHelp id="help.open" open={open} onOpenChange={setOpen} />
     </>
   );
+}
+
+export function CommandExample() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ShortcutTooltip id="command.open">
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          Command menu
+        </Button>
+      </ShortcutTooltip>
+      <ShortcutCommand id="command.open" open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
+export function SettingsExample() {
+  return <ShortcutSettings />;
 }
 
 /** The key <ShortcutReveal /> listens for: Alt, which Mac keyboards label Option. */

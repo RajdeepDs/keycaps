@@ -29,6 +29,9 @@ export default function Layout({ children }: LayoutProps<"/">) {
             <Link href="/docs" className="hover:text-foreground">
               Docs
             </Link>
+            <Link href="/docs/vs-tanstack-hotkeys" className="hover:text-foreground">
+              Keycaps vs TanStack Hotkeys
+            </Link>
             <Link href="/inspector" className="hover:text-foreground">
               Key inspector
             </Link>

@@ -1,10 +1,15 @@
 "use client";
 
-import { type ShortcutId, useScope, useShortcut } from "@keycaps/react";
+import {
+  type ShortcutId,
+  useCustomKeys,
+  useScope,
+  useShortcut,
+  useShortcuts,
+} from "@keycaps/react";
 import { CheckCircle2, Circle, CircleDot, Plus } from "lucide-react";
 import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { HoldKey } from "@/components/mdx-examples";
-import { useCreateKeys } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd";
@@ -310,7 +315,9 @@ const LISTED = ["issue.next", "issue.assign", "issue.done", "view.mine"] as cons
 
 /** lib/shortcuts.ts, shortened. The line of a shortcut lights up when it fires. */
 function Definitions({ fired }: { fired?: LogEntry }) {
-  const [keys, setKeys] = useCreateKeys();
+  const { setKeys } = useCustomKeys();
+  const current = new Map(useShortcuts().map((s) => [s.id, s.keys]));
+  const keys = current.get("issue.create")?.[0] ?? "";
   const create = shortcuts["issue.create"];
 
   const line = (id: ShortcutId) => ({
@@ -343,21 +350,20 @@ function Definitions({ fired }: { fired?: LogEntry }) {
           </span>
           {LISTED.map((id) => {
             const { key, ...props } = line(id);
-            const def = shortcuts[id].keys;
-            const all: readonly string[] = typeof def === "string" ? [def] : def;
+            const all = current.get(id) ?? [];
             return (
               <span key={key} {...props}>
                 {"  "}
                 <Str>{id}</Str>
                 {": { keys: "}
-                {all.length > 1 && "["}
+                {all.length !== 1 && "["}
                 {all.map((k, i) => (
                   <span key={k}>
                     {i > 0 && ", "}
                     <Str>{k}</Str>
                   </span>
                 ))}
-                {all.length > 1 && "]"}
+                {all.length !== 1 && "]"}
                 {", … },"}
               </span>
             );
@@ -375,7 +381,7 @@ function Definitions({ fired }: { fired?: LogEntry }) {
             key={choice}
             type="button"
             aria-pressed={keys === choice}
-            onClick={() => setKeys(choice)}
+            onClick={() => setKeys("issue.create", choice)}
             className="h-7 rounded-md border px-2 font-mono text-xs transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-signal aria-pressed:bg-signal/10"
           >
             {choice}

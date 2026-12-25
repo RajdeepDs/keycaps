@@ -15,7 +15,25 @@ description: The provider and hooks in @keycaps/react.
 
 The provider adds one `keydown` listener to `window`. Changing `sequenceTimeout` or `singleKeyShortcuts` takes effect right away, so you can connect them to a user setting.
 
-A new `shortcuts` object restarts the engine. If you build it at runtime, for example from keys the user chose, wrap it in `useMemo`.
+A new `shortcuts` object restarts the engine. If you build it at runtime, wrap it in `useMemo`. For keys the user chose, use the props below, which keep the engine running.
+
+### Keys the user chose
+
+The provider keeps the user's keys apart from your definitions, and every handler, label and the help sheet use them. Only differences from the defaults are saved, so a new default reaches everyone who did not change that shortcut.
+
+```tsx
+// Saved in localStorage
+<ShortcutProvider shortcuts={shortcuts} storageKey="my-app.shortcuts">
+
+// Saved in your own store
+<ShortcutProvider
+  shortcuts={shortcuts}
+  customKeys={settings.keys}                       // { "issue.create": "n", "nav.inbox": null }
+  onCustomKeysChange={(keys) => save({ keys })}
+>
+```
+
+`null` removes the keys of a shortcut. Saved IDs that no longer exist and invalid keys are ignored. With `storageKey`, a server-rendered page shows the default keys until it hydrates. To avoid that, pass `customKeys` from the server.
 
 ## `useShortcut(id, handler, options?)`
 
@@ -45,21 +63,68 @@ function IssueModal() {
 
 ## `useShortcuts()`
 
-Returns every shortcut, with `keys` always as an array. Use it to build a command palette or a settings page.
+Returns every shortcut, with `keys` always as an array. Use it to build a help sheet or a settings page.
 
 ```tsx
 const list = useShortcuts();
 // [{ id: "issue.create", label: "Create issue", group: "Issues", keys: ["c"] }, …]
+```
 
-return list.map((s) => (
-  <CommandItem key={s.id} onSelect={() => runAction(s.id)}>
-    {s.label}
-    <ShortcutKbd id={s.id} />
+`keys` is an empty array if the user removed them.
+
+## `useShortcutActions()`
+
+The shortcuts that can run now: a handler is mounted and the scope is active. Each has a `run()` function that calls the handler. `ShortcutCommand` is built on it.
+
+```tsx
+const actions = useShortcutActions();
+
+return actions.map((a) => (
+  <CommandItem key={a.id} onSelect={() => a.run()}>
+    {a.label}
+    <ShortcutKbd id={a.id} />
   </CommandItem>
 ));
 ```
 
-`runAction` is your own function. Keycaps runs handlers on key presses only, so keep your actions somewhere that both the palette and `useShortcut` can call.
+An exclusive scope makes the shortcuts below it unavailable. If your palette activates one, read the list before that, as `ShortcutCommand` does. With `run()`, the handler gets a `KeyboardEvent` with no key.
+
+## `useCustomKeys()`
+
+Reads and changes the keys the user chose. `ShortcutSettings` is built on it.
+
+```tsx
+const { customKeys, defaultKeys, setKeys, resetKeys, findConflicts } = useCustomKeys();
+
+findConflicts("issue.create", "mod+k"); // ["palette.open"]
+setKeys("issue.create", "n");
+setKeys("issue.create", null);          // Removes the keys
+resetKeys("issue.create");              // Back to the default
+resetKeys();                            // All of them
+defaultKeys("issue.create");            // "c"
+```
+
+`setKeys` does not check for conflicts itself. `findConflicts` returns the shortcuts with the same keys, or with keys that start the same sequence, in scopes that can be active together.
+
+## `useShortcutRecorder(onRecord)`
+
+Records the keys the user presses. No shortcut fires while it records.
+
+```tsx
+const recorder = useShortcutRecorder((keys) => setKeys("issue.create", keys));
+
+<button onClick={recorder.start} onBlur={recorder.cancel}>
+  {recorder.recording ? recorder.keys || "Press keys…" : "Change"}
+</button>
+```
+
+- Keys with Ctrl, Alt or Command, and named keys such as F2, finish at once.
+- After a character key it waits 800 ms for another one, so users can record `g i`.
+- Escape cancels. Tab cancels and moves the focus. Backspace or Delete calls `onRecord(null)`.
+
+## `usePendingShortcuts()`
+
+What the sequence in progress can still become. After `g`: `[{ id: "nav.inbox", keys: "i" }]`. Empty when there is none. `ShortcutNext` is built on it.
 
 ## `useShortcutDef(id)`
 
@@ -79,6 +144,9 @@ Put it in `<head>`. It sets `data-platform="mac"` or `"other"` on `<html>` befor
 | --- | --- |
 | `ShortcutId` | Every registered ID, for the props of your own components. Before you [register the type](/docs/installation#3-register-the-type), it is `string`. |
 | `ShortcutInfo` | One item from `useShortcuts()` |
+| `ShortcutAction` | One item from `useShortcutActions()` |
+| `CustomKeys` | The keys a user chose, by ID |
+| `PendingShortcut` | One item from `usePendingShortcuts()` |
 | `ShortcutDef` | One definition, as passed to `defineShortcuts` |
 | `Platform` | `"mac" \| "other"` |
 | `ShortcutProviderProps` | The props of `<ShortcutProvider>` |

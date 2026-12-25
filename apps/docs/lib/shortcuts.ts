@@ -9,6 +9,12 @@ export const shortcuts = defineShortcuts({
     group: "General",
     allowInInput: true,
   },
+  "command.open": {
+    keys: "mod+.",
+    label: "Open the command menu",
+    group: "General",
+    allowInInput: true,
+  },
   "theme.toggle": { keys: "shift+d", label: "Switch light and dark", group: "General" },
   "nav.home": { keys: "g h", label: "Go to home", group: "Navigation" },
   "nav.docs": { keys: "g d", label: "Go to docs", group: "Navigation" },

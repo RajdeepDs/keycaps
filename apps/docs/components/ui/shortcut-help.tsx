@@ -65,7 +65,7 @@ function HelpBody({ id }: { id: ShortcutId }) {
 
   const groups = new Map<string, ShortcutInfo[]>();
   for (const s of shortcuts) {
-    if (s.hidden) continue;
+    if (s.hidden || s.keys.length === 0) continue;
     const text = `${s.label} ${s.description ?? ""} ${s.group ?? ""}`.toLowerCase();
     if (deferred && !text.includes(deferred)) continue;
     const group = s.group ?? "Other";
@@ -120,9 +120,11 @@ function HelpBody({ id }: { id: ShortcutId }) {
           </div>
         )}
       </div>
-      <p className="flex items-center gap-1.5 border-t p-3 text-muted-foreground text-xs">
-        Press <ShortcutKbd id={id} /> to open this list anytime.
-      </p>
+      {shortcuts.some((s) => s.id === id && s.keys.length > 0) && (
+        <p className="flex items-center gap-1.5 border-t p-3 text-muted-foreground text-xs">
+          Press <ShortcutKbd id={id} /> to open this list anytime.
+        </p>
+      )}
     </>
   );
 }

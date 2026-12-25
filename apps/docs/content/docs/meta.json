@@ -8,6 +8,7 @@
     "components",
     "behaviour",
     "accessibility",
-    "core"
+    "core",
+    "vs-tanstack-hotkeys"
   ]
 }

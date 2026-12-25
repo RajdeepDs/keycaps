@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { CopyCommand } from "@/components/copy-command";
 import { Demo } from "@/components/demo";
 import { HomeHints } from "@/components/home-hints";
-import { HelpExample, HoldKey, TooltipExample } from "@/components/mdx-examples";
+import { CommandExample, HelpExample, HoldKey, TooltipExample } from "@/components/mdx-examples";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd";
 import { githubUrl, installCommands } from "@/lib/shared";
 
@@ -68,10 +69,26 @@ const CASES = [
 
 const COMPONENTS: { name: string; item: string; text: string; preview: ReactNode }[] = [
   {
-    name: "ShortcutKbd",
-    item: "shortcut-kbd",
-    text: "The keys of a shortcut, for the visitor's platform.",
-    preview: <ShortcutKbd id="search.open" />,
+    name: "ShortcutCommand",
+    item: "shortcut-command",
+    text: "A command menu with every shortcut that can run now.",
+    preview: <CommandExample />,
+  },
+  {
+    name: "ShortcutSettings",
+    item: "shortcut-settings",
+    text: "Users change, remove and reset their own keys.",
+    preview: (
+      <Link href="/docs/components#shortcutsettings" className="text-sm underline">
+        Try it in the docs
+      </Link>
+    ),
+  },
+  {
+    name: "ShortcutHelp",
+    item: "shortcut-help",
+    text: "A searchable dialog with every shortcut, grouped.",
+    preview: <HelpExample />,
   },
   {
     name: "ShortcutTooltip",
@@ -80,10 +97,14 @@ const COMPONENTS: { name: string; item: string; text: string; preview: ReactNode
     preview: <TooltipExample />,
   },
   {
-    name: "ShortcutHelp",
-    item: "shortcut-help",
-    text: "A searchable dialog with every shortcut, grouped.",
-    preview: <HelpExample />,
+    name: "ShortcutNext",
+    item: "shortcut-next",
+    text: "Pause in a sequence to see which keys can come next.",
+    preview: (
+      <span className="text-sm">
+        Press <Kbd>G</Kbd> and wait
+      </span>
+    ),
   },
   {
     name: "ShortcutReveal",
@@ -94,6 +115,12 @@ const COMPONENTS: { name: string; item: string; text: string; preview: ReactNode
         Hold <HoldKey />
       </span>
     ),
+  },
+  {
+    name: "ShortcutKbd",
+    item: "shortcut-kbd",
+    text: "The keys of a shortcut, for the visitor's platform.",
+    preview: <ShortcutKbd id="search.open" />,
   },
 ];
 
@@ -108,11 +135,11 @@ export default function HomePage() {
         <section className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-[1fr_26rem]">
           <div>
             <h1 className="text-balance font-semibold text-4xl tracking-tighter sm:text-6xl">
-              Define each keyboard shortcut once.
+              Keyboard shortcuts with the UI included.
             </h1>
             <p className="mt-5 max-w-xl text-pretty text-lg text-muted-foreground">
-              Typed shortcuts for React. Your handlers, tooltips and help sheet read from one file,
-              so they always match.
+              A command menu, help sheet, tooltips and a settings screen for React. Add them with
+              the shadcn CLI and own the code. The library behind them is under 6 KB.
             </p>
           </div>
           <div className="min-w-0 space-y-3">
@@ -138,6 +165,33 @@ export default function HomePage() {
           <Demo />
         </section>
       </div>
+
+      <Section id="components">
+        <h2 id="components" className={H2}>
+          Seven components, ready to use
+        </h2>
+        <p className={`${LEAD} max-w-2xl`}>
+          Each one reads the same shortcut definitions, so they always agree. The shadcn CLI copies
+          them into your project. Restyle them, rewrite them, or build your own on the hooks.
+        </p>
+        <ul className="mt-10 divide-y border-y">
+          {COMPONENTS.map(({ name, item, text, preview }) => (
+            <li
+              key={name}
+              className="grid items-center gap-x-8 gap-y-4 py-5 md:grid-cols-2 lg:grid-cols-[1fr_10rem_37rem]"
+            >
+              <div>
+                <h3 className="font-medium font-mono text-sm">{name}</h3>
+                <p className="mt-1 text-pretty text-muted-foreground text-sm">{text}</p>
+              </div>
+              <div className="flex min-h-9 items-center">{preview}</div>
+              <div className="min-w-0 md:col-span-2 lg:col-span-1">
+                <CopyCommand command={installCommands(item)} className="text-xs" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Section>
 
       <Section id="problem">
         <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[1fr_2fr]">
@@ -237,42 +291,21 @@ export default function HomePage() {
         </div>
       </Section>
 
-      <Section id="components">
-        <h2 id="components" className={H2}>
-          Components you own
-        </h2>
-        <p className={`${LEAD} max-w-2xl`}>
-          The shadcn CLI copies them into your project. Restyle them, rewrite them, or skip them and
-          build on the hooks.
-        </p>
-        <ul className="mt-10 divide-y border-y">
-          {COMPONENTS.map(({ name, item, text, preview }) => (
-            <li
-              key={name}
-              className="grid items-center gap-x-8 gap-y-4 py-5 md:grid-cols-2 lg:grid-cols-[1fr_10rem_37rem]"
-            >
-              <div>
-                <h3 className="font-medium font-mono text-sm">{name}</h3>
-                <p className="mt-1 text-pretty text-muted-foreground text-sm">{text}</p>
-              </div>
-              <div className="flex min-h-9 items-center">{preview}</div>
-              <div className="min-w-0 md:col-span-2 lg:col-span-1">
-                <CopyCommand command={installCommands(item)} className="text-xs" />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
       <Section id="install">
         <div className="grid items-center gap-x-12 gap-y-6 lg:grid-cols-[1fr_26rem]">
           <div>
             <h2 id="install" className={H2}>
-              Under 3 KB gzipped, zero dependencies
+              Under 6 KB, all of it
             </h2>
             <p className={LEAD}>
-              That is the core. The React bindings add about 1 KB, and CI fails if either one grows
-              past its limit.
+              That is the core and the React bindings, minified and gzipped, with no other
+              dependencies. CI fails if they grow past it. The components are code in your own
+              project.
+            </p>
+            <p className="mt-4 text-sm">
+              <Link href="/docs/vs-tanstack-hotkeys" className="underline underline-offset-4">
+                Compare with TanStack Hotkeys
+              </Link>
             </p>
           </div>
           <div className="min-w-0">

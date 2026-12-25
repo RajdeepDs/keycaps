@@ -1,7 +1,12 @@
 import { ServerCodeBlock } from "fumadocs-ui/components/codeblock.rsc";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
-import { Preview, TooltipExample } from "@/components/mdx-examples";
+import {
+  CommandExample,
+  Preview,
+  SettingsExample,
+  TooltipExample,
+} from "@/components/mdx-examples";
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd";
 import { installCommands } from "@/lib/shared";
 
@@ -17,6 +22,8 @@ export function getMDXComponents(components?: MDXComponents) {
     InstallCommands,
     Preview,
     TooltipExample,
+    CommandExample,
+    SettingsExample,
     ShortcutKbd,
     ...components,
   } satisfies MDXComponents;

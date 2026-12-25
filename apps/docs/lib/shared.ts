@@ -24,7 +24,15 @@ export const siteUrl = (
 /** Where `npx shadcn add` downloads the components. Served from public/r. */
 export const registryUrl = `${siteUrl}/r`;
 
-const REGISTRY_ITEMS = ["shortcut-kbd", "shortcut-tooltip", "shortcut-help", "shortcut-reveal"];
+const REGISTRY_ITEMS = [
+  "shortcut-kbd",
+  "shortcut-tooltip",
+  "shortcut-help",
+  "shortcut-reveal",
+  "shortcut-command",
+  "shortcut-settings",
+  "shortcut-next",
+];
 
 /** The install command for one component, or for all of them. */
 export function installCommands(item?: string) {

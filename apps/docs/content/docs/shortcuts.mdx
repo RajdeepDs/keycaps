@@ -7,7 +7,7 @@ description: The shortcut definition and the key syntax.
 
 Creates the typed registry. Each key of the object is a shortcut ID. Any string works as an ID. This site uses `area.action`, such as `issue.create`.
 
-Invalid key syntax, such as `mdo+k`, throws an error when the provider starts. A typo fails on page load and not silently.
+Invalid key syntax, such as `mdo+k`, throws an error when the provider starts. A key name that does not exist, such as `mod+entr`, gives a console warning in development.
 
 ```ts
 type ShortcutDef = {

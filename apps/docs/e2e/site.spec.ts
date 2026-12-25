@@ -30,7 +30,7 @@ test("home page renders without console errors or hydration warnings", async ({ 
   const messages = watchConsole(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Define each keyboard shortcut once",
+    "Keyboard shortcuts with the UI included",
   );
   await page.waitForLoadState("networkidle");
   expect(messages).toEqual([]);
@@ -223,6 +223,96 @@ test("mod+k opens search and g d goes to the docs", async ({ page }) => {
   await expect(page).toHaveURL(/\/docs$/);
 });
 
+test("command menu runs an action, which can move the focus", async ({ page }) => {
+  const messages = watchConsole(page);
+  const demo = await openDemo(page);
+  await page.keyboard.press(`${await mod(page)}+.`);
+  const menu = page.getByRole("dialog", { name: "Command menu" });
+  await expect(menu.getByRole("combobox")).toBeFocused();
+  await page.keyboard.type("create");
+  await expect(menu.getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeHidden();
+  await expect(demo.getByRole("textbox", { name: "Issue title" })).toBeFocused();
+  expect(messages).toEqual([]);
+});
+
+test("command menu leaves out shortcuts whose scope is not active", async ({ page }) => {
+  await page.goto("/docs");
+  await page.keyboard.press(`${await mod(page)}+.`);
+  const menu = page.getByRole("dialog", { name: "Command menu" });
+  await expect(menu.getByRole("option", { name: "Go to home" })).toBeVisible();
+  await expect(menu.getByRole("option", { name: "Create issue" })).toHaveCount(0);
+});
+
+test("pausing in a sequence shows the next keys", async ({ page }) => {
+  await page.goto("/docs");
+  const panel = page.locator("[data-slot=shortcut-next]");
+  await page.keyboard.press("g");
+  await expect(panel).toContainText("Go to home");
+  await page.keyboard.press("h");
+  await expect(panel).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("settings: record, clash, replace, remove and reset", async ({ page }) => {
+  const messages = watchConsole(page);
+  await page.goto("/docs/components");
+  const settings = page.locator("[data-slot=shortcut-settings]");
+  const button = (label: string) =>
+    settings.getByRole("button", { name: `Change keys for ${label}` });
+  const theme = button("Switch light and dark");
+  const html = page.locator("html");
+  const before = await html.getAttribute("class");
+
+  // Keyboard only. Space starts recording and must not start it again when released.
+  await theme.focus();
+  await page.keyboard.press("Space");
+  await expect(theme).toContainText("Press keys");
+  await page.keyboard.press("Shift+KeyX");
+  await expect(theme).toContainText("Shift X");
+  await expect(settings.getByRole("button", { name: /^Reset keys for/ })).toHaveCount(1);
+  expect(await html.getAttribute("class")).toBe(before);
+  await page.keyboard.press("Shift+KeyX");
+  await expect(html).not.toHaveAttribute("class", before ?? "");
+
+  // Keys in use are not taken without asking.
+  await theme.click();
+  await page.keyboard.press("?");
+  const alert = settings.getByRole("alert").filter({ hasText: "already used by" });
+  await expect(alert).toContainText("Show keyboard shortcuts");
+  await expect(theme).toContainText("Shift X");
+  await alert.getByRole("button", { name: "Use here instead" }).click();
+  await expect(theme).toContainText("?");
+  await expect(button("Show keyboard shortcuts")).toContainText("None");
+
+  // Escape cancels, Backspace removes.
+  await theme.click();
+  await page.keyboard.press("Escape");
+  await expect(theme).toContainText("?");
+  await theme.click();
+  await page.keyboard.press("Backspace");
+  await expect(theme).toContainText("None");
+
+  await settings.getByRole("button", { name: "Reset all" }).click();
+  await expect(theme).toContainText("Shift D");
+  await expect(settings.getByRole("button", { name: /^Reset keys for/ })).toHaveCount(0);
+  expect(messages).toEqual([]);
+});
+
+test("Enter activates a focused button while shortcuts are active", async ({ page }) => {
+  await page.goto("/docs/components");
+  await page.getByRole("button", { name: "Command menu", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Command menu" })).toBeVisible();
+});
+
+test("the home page links to the TanStack Hotkeys comparison", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Compare with TanStack Hotkeys" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keycaps vs TanStack Hotkeys");
+});
+
 test("inspector shows how keycaps reads a key press", async ({ page }) => {
   await page.goto("/inspector");
   await page.locator("main h1").click();
@@ -231,7 +321,15 @@ test("inspector shows how keycaps reads a key press", async ({ page }) => {
 });
 
 test("the registry serves installable components", async ({ request }) => {
-  for (const name of ["shortcut-kbd", "shortcut-tooltip", "shortcut-help", "shortcut-reveal"]) {
+  for (const name of [
+    "shortcut-kbd",
+    "shortcut-tooltip",
+    "shortcut-help",
+    "shortcut-reveal",
+    "shortcut-command",
+    "shortcut-settings",
+    "shortcut-next",
+  ]) {
     const response = await request.get(`/r/${name}.json`);
     expect(response.ok()).toBe(true);
     const item = await response.json();

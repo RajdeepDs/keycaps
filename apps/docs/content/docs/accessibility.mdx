@@ -13,13 +13,15 @@ const singleKeys = useUserSetting("singleKeyShortcuts"); // from your own settin
 <ShortcutProvider shortcuts={shortcuts} singleKeyShortcuts={singleKeys}>
 ```
 
-With `false`, shortcuts that start with a character key and have no Ctrl, Alt or Command stop. Shortcuts with those modifiers, and named keys like Escape and the arrow keys, keep working.
+With `false`, shortcuts that start with a character key and have no Ctrl, Alt or Command stop. Shortcuts with those modifiers, and named keys like Escape and the arrow keys, keep working. `space` counts as a character key.
+
+Users can also give a shortcut other keys with [`ShortcutSettings`](/docs/components#shortcutsettings). The command menu lists every action that can run, also when its keys are off or removed.
 
 ## Screen readers
 
 - `ShortcutKbd` gives screen readers a spoken label, for example "Command K", "Control Shift P" or "G then I". The visual key caps are hidden from them.
 - `ShortcutTooltip` sets `aria-keyshortcuts` on its trigger, for example `Meta+K`. Sequences cannot be expressed in ARIA and are left out.
-- The `ShortcutReveal` badges are visual only. The same information is in `aria-keyshortcuts` and the help sheet.
+- The `ShortcutReveal` badges and the `ShortcutNext` panel are visual only. The same information is in `aria-keyshortcuts` and the help sheet.
 
 ## The help sheet
 

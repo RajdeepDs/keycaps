@@ -7,7 +7,7 @@ import {
   useShortcut,
   useShortcutActions,
 } from "@keycaps/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Command,
   CommandEmpty,
@@ -52,13 +52,13 @@ export function ShortcutCommand({
         // No motion: the menu is opened and closed from the keyboard, many times a day.
         className="top-1/4 translate-y-0 gap-0 overflow-hidden p-0 data-closed:animate-none data-open:animate-none sm:max-w-lg"
         showCloseButton={false}
-        onCloseAutoFocus={() => {
-          // Run the action after the dialog has let go of the focus, so it can move the focus.
-          const action = chosen.current;
-          chosen.current = null;
-          if (action) setTimeout(action.run);
-        }}
       >
+        <AfterClose
+          run={() => {
+            chosen.current?.run();
+            chosen.current = null;
+          }}
+        />
         <DialogTitle className="sr-only">{title}</DialogTitle>
         <DialogDescription className="sr-only">Search for a command to run.</DialogDescription>
         {isOpen && (
@@ -74,6 +74,24 @@ export function ShortcutCommand({
       </DialogContent>
     </Dialog>
   );
+}
+
+/**
+ * Calls `run` when the dialog is gone and has put the focus back, so an action can move the focus.
+ * Works the same on Radix and Base UI, which have different props for this.
+ */
+function AfterClose({ run }: { run: () => void }) {
+  const latest = useRef(run);
+  useEffect(() => {
+    latest.current = run;
+  });
+  useEffect(
+    () => () => {
+      setTimeout(() => latest.current());
+    },
+    [],
+  );
+  return null;
 }
 
 function CommandBody({

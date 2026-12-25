@@ -15,9 +15,7 @@ Add the components with the [shadcn CLI](https://ui.shadcn.com/docs/cli). They a
 
 <InstallCommands />
 
-<Callout title="Radix base">
-  The components use the Radix version of shadcn/ui (`asChild` on triggers). Projects on the Base UI version of shadcn/ui need a small change in `shortcut-tooltip.tsx`: use `render` instead of `asChild`.
-</Callout>
+They work with both the Radix and the Base UI version of shadcn/ui. The CLI adapts them to the one your project uses.
 
 ## 2. Define your shortcuts
 
@@ -51,6 +49,7 @@ declare module "@keycaps/react" {
 
 ```tsx title="app/layout.tsx"
 import { PlatformScript, ShortcutProvider } from "@keycaps/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { shortcuts } from "@/lib/shortcuts";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -60,12 +59,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PlatformScript />
       </head>
       <body>
-        <ShortcutProvider shortcuts={shortcuts}>{children}</ShortcutProvider>
+        <ShortcutProvider shortcuts={shortcuts}>
+          <TooltipProvider>{children}</TooltipProvider>
+        </ShortcutProvider>
       </body>
     </html>
   );
 }
 ```
+
+`TooltipProvider` comes from shadcn/ui, and `ShortcutTooltip` needs it. Leave it out if you do not use `ShortcutTooltip`, or if your app already has one.
 
 `<PlatformScript />` sets `data-platform` on `<html>` before the first paint, so server-rendered keys show `⌘` or `Ctrl` with no flicker. Because the script changes an attribute on `<html>`, add `suppressHydrationWarning` to it. If you use a Content Security Policy with nonces, pass `nonce` to `<PlatformScript />`.
 
@@ -79,11 +82,14 @@ Wrap your app in the provider:
 import { ShortcutProvider } from "@keycaps/react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { TooltipProvider } from "./components/ui/tooltip";
 import { shortcuts } from "./lib/shortcuts";
 
 createRoot(document.getElementById("root")!).render(
   <ShortcutProvider shortcuts={shortcuts}>
-    <App />
+    <TooltipProvider>
+      <App />
+    </TooltipProvider>
   </ShortcutProvider>,
 );
 ```
@@ -112,6 +118,16 @@ function IssueList() {
 ```
 
 Press `C` to run the handler, hover the button to see its keys, and press `?` to open the help sheet.
+
+## Upgrading from 0.1
+
+Install the new packages first. The new components need version 0.2:
+
+```bash
+npm install @keycaps/core@latest @keycaps/react@latest
+```
+
+Then add the new components. When the CLI asks to overwrite a Keycaps component you already have, you can say no. Your copy keeps working, but it does not get later improvements: for example, an old help sheet still lists shortcuts whose keys the user removed.
 
 ## Adopting step by step
 
